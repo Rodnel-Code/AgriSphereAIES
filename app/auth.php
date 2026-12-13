@@ -1,10 +1,16 @@
 <?php
 declare(strict_types=1);
-function account(array $filter): ?array {
+function account(array $filter, bool $reset=false): ?array {
     $u=one('users',$filter);
-    if(!$u||!one('branches',['id'=>$u['branch_id'],'active'=>1])) return null;
+    if(!$u || !one('branches',['id'=>$u['branch_id'],'active'=>1])){
+        if($reset) mailLog($u?'skipped: inactive or missing branch':'skipped: no matching account');
+        return null;
+    }
     $emp=one('employees',['id'=>$u['employee_id'],'active'=>1]);
-    if(!$emp) return null;
+    if(!$emp){
+        if($reset) mailLog('skipped: inactive or missing employee');
+        return null;
+    }
     return $u+['role'=>must('roles',$u['role_id'])['code'],'employee_no'=>$emp['employee_no'],'full_name'=>$emp['full_name']];
 }
 function startAccess(int $account,string $level): array {
@@ -103,7 +109,7 @@ function publicAuth(string $action): array {
     // Check configuration before looking up any account.
     if($action==='forgot') check(resetMailReady(),'Email reset unavailable',503);
     $name=val('identifier');
-    $user=account(['OR'=>[['username'=>$name],['work_email'=>$name]]]);
+    $user=account(['OR'=>[['username'=>$name],['work_email'=>strtolower($name)]]],$action==='forgot');
     $scope=$user['branch_id']??null;
     if($user && $user['state']==='locked' && $user['locked_until'] && $user['locked_until']<=now()){
         change('users',uid(),['state'=>'active','failed_attempts'=>0,'locked_until'=>null]);
@@ -112,11 +118,13 @@ function publicAuth(string $action): array {
     }
     $active=$user && $user['state']==='active';
     if($action==='forgot'){
+        if($user && !$active) mailLog('skipped: account inactive or locked');
         if($active){
+            mailLog('account eligible; saving reset code');
             $pin=sprintf('%06d',random_int(0,999999));
             modify('credentials',['user_id'=>uid(),'kind'=>'email','revoked_at'=>null],['revoked_at'=>now()]);
             $cid=add('credentials',['user_id'=>uid(),'kind'=>'email','secret_hash'=>secretDigest($pin),'expires_at'=>gmdate('Y-m-d H:i:s',time()+600)]);
-            $GLOBALS['pendingMail']=['id'=>uid(),'kind'=>'RESET','to'=>$user['work_email'],
+            $GLOBALS['pendingMail']=['id'=>uid(),'kind'=>'RESET','credential_id'=>$cid,'to'=>trim($user['work_email']),
                 'subject'=>'AIES password reset','body'=>"Your verification code is $pin. It expires in 10 minutes."];
         }
         return ['message'=>'If eligible, check your registered email'];

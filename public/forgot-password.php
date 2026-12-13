@@ -86,8 +86,10 @@ require __DIR__.'/../app/auth-form.php';
 async function startPage() {
   const { f, inputs } = prepareForm(currentPage);
   submit(f, async () => {
-    ss.identifier = inputs[0].value;
-    await api('forgot', { identifier: ss.identifier });
+    const identifier = inputs[0].value.trim();
+    if (!identifier) throw Error('Enter your username or work email.');
+    await api('forgot', { identifier });
+    ss.identifier = identifier;
     await render('01c');
   });
 }

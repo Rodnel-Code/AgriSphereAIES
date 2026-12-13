@@ -33,6 +33,12 @@ function gmailSender(): string {
     return trim(getenv('AIES_GMAIL_USER') ?: 'agrisphere0@gmail.com');
 }
 
+// Log only controlled labels and numeric status codes.
+function mailLog(string $event): void {
+    global $resetTrace;
+    error_log('AIES mail '.($resetTrace ?? 'account').' '.$event);
+}
+
 function resetMailReady(): bool {
     try {
         $key=setting('KEY');
@@ -40,18 +46,24 @@ function resetMailReady(): bool {
         $key='';
     }
     if(strlen($key)<32){
-        error_log('Reset unavailable: check AIES_KEY');
+        mailLog('config: AIES_KEY missing or shorter than 32 characters');
         return false;
     }
     if(getenv('AIES_DB')==='aies_test') return getenv('AIES_TEST_MAIL')==='1';
-    if(gmailPassword()==='' || !filter_var(gmailSender(),FILTER_VALIDATE_EMAIL)){
-        error_log('Reset unavailable: check AIES_GMAIL_USER and AIES_GMAIL_APP_PASSWORD');
+    if(!filter_var(gmailSender(),FILTER_VALIDATE_EMAIL)){
+        mailLog('config: invalid AIES_GMAIL_USER');
+        return false;
+    }
+    if(strlen(gmailPassword())!==16){
+        mailLog('config: AIES_GMAIL_APP_PASSWORD missing or not 16 characters after removing spaces');
         return false;
     }
     return true;
 }
 
 function sendMessage(string $to,string $subject,#[SensitiveParameter] string $body): string {
+    $smtpCode='none';
+    $stage='setup';
     try {
         $local=getenv('AIES_DB')==='aies_test' && getenv('AIES_TEST_MAIL')==='1';
         if(getenv('AIES_DB')==='aies_test'&&!$local) return 'unconfigured';
@@ -59,6 +71,13 @@ function sendMessage(string $to,string $subject,#[SensitiveParameter] string $bo
         require_once __DIR__.'/../vendor/autoload.php';
         $mail=new PHPMailer(true);
         $mail->isSMTP();
+        // Never print SMTP traffic. Retain only numeric server rejection codes.
+        $mail->Debugoutput=static function(string $line, int $level) use (&$smtpCode): void {
+            if($level===2 && preg_match('/^SERVER -> CLIENT: ([45][0-9]{2})(?:[ -]([45]\.[0-9]+\.[0-9]+))?/', $line, $match)){
+                $smtpCode=$match[1].(isset($match[2])?' '.$match[2]:'');
+            }
+        };
+        $mail->SMTPDebug=2;
         $mail->CharSet='UTF-8';
         $mail->Timeout=12;
         $sender=gmailSender();
@@ -74,20 +93,28 @@ function sendMessage(string $to,string $subject,#[SensitiveParameter] string $bo
             $mail->Username=$sender;
             $mail->Password=gmailPassword();
         }
+        $stage='sender';
         $mail->setFrom($sender,'AgriSphere Administration');
+        $stage='recipient';
         $mail->addAddress($to);
         $mail->Subject=$subject;
         $mail->Body=$body;
-        return $mail->send()?'accepted':'failed';
+        $stage='smtp';
+        if(!$mail->send()) throw new RuntimeException('Send failed');
+        return 'accepted';
     } catch(Throwable $error) {
-        // Keep addresses, SMTP replies and reset codes out of the logs.
-        $code=isset($mail) ? (int)($mail->getSMTPInstance()->getError()['smtp_code'] ?? 0) : 0;
+        $message=strtolower($error->getMessage());
         $reason=match(true){
-            str_contains($error->getMessage(),'authenticate')=>'authentication',
-            str_contains($error->getMessage(),'connect')=>'connection',
-            default=>'delivery'
+            str_starts_with($smtpCode,'535'), str_contains($message,'authenticate')=>'authentication rejected; check sender and app password',
+            str_starts_with($smtpCode,'534')=>'Gmail sign-in policy or app password required',
+            str_contains($message,'getaddrinfo')=>'DNS lookup failed',
+            str_contains($message,'timed out')=>'connection timed out',
+            str_contains($message,'certificate'), str_contains($message,'crypto')=>'TLS verification failed',
+            str_contains($message,'connect')=>'SMTP connection failed',
+            str_contains($message,'recipient')=>'recipient rejected',
+            default=>'send failed'
         };
-        error_log("Account mail failed: $reason (SMTP $code)");
+        mailLog("stage=$stage reason=$reason smtp=$smtpCode");
         return 'failed';
     }
 }
@@ -96,14 +123,20 @@ function deliverPending(array $result): array {
     global $pendingMail,$db;
     if(!isset($pendingMail)) return $result;
     $m=$pendingMail;
+    if($m['kind']==='RESET') mailLog('database committed; starting SMTP');
     $status=sendMessage($m['to'],$m['subject'],$m['body']);
+    if($m['kind']==='RESET') mailLog("smtp_status=$status");
     try {
         $db->beginTransaction();
+        if($m['kind']==='RESET' && $status!=='accepted'){
+            // Invalidate only this failed request, even if a resend has started.
+            modify('credentials',['id'=>$m['credential_id'],'kind'=>'email','revoked_at'=>null],['revoked_at'=>now()]);
+        }
         audit($m['kind'].'_MAIL_'.strtoupper($status),$m['id'],$status==='accepted'?'success':'failed');
         $db->commit();
-    } catch(Throwable){
+    } catch(Throwable $error){
         if($db->inTransaction()) $db->rollBack();
-        error_log('Account mail audit unavailable');
+        mailLog('post-send database error '.(int)($error->errorInfo[1] ?? 0));
     }
     if($m['kind']==='RESET') return $result;
     $result['mail_status']=$status;

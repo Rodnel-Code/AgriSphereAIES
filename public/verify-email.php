@@ -98,7 +98,10 @@ async function startPage() {
     }
   };
   click($('#resendCodeBtn'), async () => {
+    if (!ss.identifier) return render('01a');
     await api('forgot', { identifier: ss.identifier });
+    inputs.forEach((input) => input.value = '');
+    inputs[0].focus();
     notify('Code requested.');
   });
   submit(f, async () => {
