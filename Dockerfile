@@ -14,7 +14,7 @@ ENV PORT=80 AIES_SECURE=1 AIES_SAMPLE_DATA=0
 COPY --from=dependencies /app/vendor ./vendor
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY app/ ./app/
-COPY config/database.php ./config/
+COPY config/database.php config/ca.pem ./config/
 COPY database/columns.json ./database/
 COPY public/*.php deploy/cron.php ./public/
 COPY public/assets/ ./public/assets/

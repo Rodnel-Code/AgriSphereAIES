@@ -8,6 +8,8 @@
 !bin/check-runtime.php
 !deploy/cron.php
 !config/database.php
+!config/ca.pem
+!config/ca.pem
 !database/columns.json
 !public/*.php
 !public/assets/**

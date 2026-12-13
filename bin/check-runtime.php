@@ -15,4 +15,8 @@ foreach (['database/columns.json', 'public/login.php', 'public/register.php', 'p
           'public/index.php', 'app/ui.php', 'app/navigation.php', 'app/auth-form.php', 'public/dashboard.php', 'public/assets/images/image.png'] as $file) {
     if (!is_readable("$root/$file")) throw new RuntimeException("Missing application file: $file");
 }
+$ca = "$root/config/ca.pem";
+if (!is_readable($ca) || !openssl_x509_read(file_get_contents($ca))) {
+    throw new RuntimeException('Missing or invalid MySQL CA certificate');
+}
 echo "Runtime requirements satisfied.\n";

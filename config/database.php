@@ -31,9 +31,9 @@ function connect(bool $selectDatabase = true): PDO {
         PDO::MYSQL_ATTR_MULTI_STATEMENTS => false,
     ];
     if ($host !== 'localhost' && $host !== '127.0.0.1') {
-    $options[PDO::MYSQL_ATTR_SSL_CA] = __DIR__ . '/ca.pem';
-    $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
-}
+        $options[PDO::MYSQL_ATTR_SSL_CA] = __DIR__ . '/ca.pem';
+        $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+    }
     $pdo = new PDO($dsn, getenv('AIES_DB_USER') ?: 'root', (string)getenv('AIES_DB_PASSWORD'), $options);
     // Protect read-then-write operations such as stock reservations.
     // $pdo->exec("SET SESSION TRANSACTION ISOLATION LEVEL SERIALIZABLE");
