@@ -173,7 +173,7 @@ async function assignment(ticket) {
 }
 function schedulingQueue(panel, hr, manage, visits) {
   panel.replaceChildren();
-  const conflicts = visits.filter((visit) => visit.conflict_flagged && ['assigned', 'started'].includes(visit.state));
+  const conflicts = visits.filter((visit) => visit.conflict_flagged);
   if (conflicts.length) {
     const alert = el('details', '', 'schedule-alert');
     alert.append(el('summary', 'Schedule conflicts (' + conflicts.length + ')'));

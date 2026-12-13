@@ -125,10 +125,9 @@ require __DIR__.'/../app/page.php';
               <!-- Branch or Location -->
               <div class="flex flex-col gap-gutter-xs">
                 <label for="branch" class="font-label text-label-lg text-on-limestone" data-design-text-token="label-lg">
-                  Branch / Location <span class="text-light-error" aria-hidden="true">*</span>
+                  Branch or location <span class="text-light-error" aria-hidden="true">*</span>
                 </label>
-                <select id="branch" name="branch_id" required aria-describedby="branchHint" class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-on-limestone focus:border-deep-moss focus:ring-0"></select>
-                <span id="branchHint" class="font-body text-body-sm text-light-on-surface-variant">Choose the location assigned to your employee ID.</span>
+                <select id="branch" name="branch" class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-on-limestone focus:border-deep-moss focus:ring-0"></select>
                 <span id="errBranch" hidden="" class="font-body text-body-sm text-light-error" data-design-text-token="body-sm">Select your branch or location.</span>
               </div>
             </div>
@@ -167,7 +166,7 @@ async function startPage() {
   const { f } = prepareForm(currentPage);
   const o = await api('options');
   options($('#requestedRole'), o.roles, 'Select role');
-  options($('#branch'), o.branches.map((b) => [b.id, b.name + ' (' + b.code + ')']), 'Select branch or location');
+  options($('#branch'), o.branches, 'Select branch');
   submit(f, async () => {
     await api('register', {
         full_name: $('#fullName').value,

@@ -962,9 +962,7 @@ function startPage() {
               ? 'Scheduled field visits'
               : key === 'held'
                 ? stats.near_expiry + ' near expiry · ' + stats.rejected + ' rejected'
-                : key === 'accounts' || key === 'resets'
-                  ? 'Pending requests across all branches'
-                  : branchLabel() + ' \u00b7 ' + label(key),
+                : name('branches', me.scope_branch) + ' · ' + label(key),
       a,
     );
     click($('button', a), () => render(k, t));
@@ -987,7 +985,7 @@ function startPage() {
     const hdr = el('div', '', 'flex items-center justify-between gap-2');
     hdr.append(
       el('h2', 'Operations Summary', 'font-headline text-headline-md uppercase text-on-limestone'),
-      el('span', 'Viewing ' + branchLabel(), 'font-label text-label-lg'),
+      '',
     );
     const grid = el('div', '', 'repair-kpi-grid');
     for (const [title, valStr, sub, scr, subTab] of summaryDefs) {

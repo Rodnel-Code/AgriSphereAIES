@@ -280,12 +280,6 @@ table {
   display: block;
 }
 
-header .branch-selector {
-  max-width: min(32vw, 22rem);
-  line-height: 1.2;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 header .account {
   display: flex;
   align-items: center;

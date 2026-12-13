@@ -216,8 +216,7 @@ async function startPage() {
   options(product, active('products'), 'Select product');
   options(loc, arr('branches'), 'Location', me.scope_branch);
   loc.disabled = true;
-  const filter = options($('#locFilter'), active('branches'), can('overview') ? 'All Branches' : 'Location',
-    can('overview') ? branch : me.scope_branch);
+  const filter = options($('#locFilter'), active('branches'), 'Location', me.scope_branch);
   filter.onchange = () => run(() => switchBranch(filter.value));
   if (!sales) {
     filter.parentElement.append(product);

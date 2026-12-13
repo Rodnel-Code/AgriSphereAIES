@@ -23,20 +23,15 @@ function connect(bool $selectDatabase = true): PDO {
     $port = (int)(getenv('AIES_DB_PORT') ?: 3306);
     $dsn = "mysql:host=$host;port=$port;charset=utf8mb4";
     if ($selectDatabase) $dsn .= ';dbname='.databaseName();
-    $options = [
+    $pdo = new PDO($dsn, getenv('AIES_DB_USER') ?: 'root', (string)getenv('AIES_DB_PASSWORD'), [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
         PDO::MYSQL_ATTR_FOUND_ROWS => true,
         PDO::MYSQL_ATTR_MULTI_STATEMENTS => false,
-    ];
-    if ($host !== 'localhost' && $host !== '127.0.0.1') {
-        $options[PDO::MYSQL_ATTR_SSL_CA] = __DIR__ . '/ca.pem';
-        $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
-    }
-    $pdo = new PDO($dsn, getenv('AIES_DB_USER') ?: 'root', (string)getenv('AIES_DB_PASSWORD'), $options);
+    ]);
     // Protect read-then-write operations such as stock reservations.
-    // $pdo->exec("SET SESSION TRANSACTION ISOLATION LEVEL SERIALIZABLE");
+    $pdo->exec("SET SESSION TRANSACTION ISOLATION LEVEL SERIALIZABLE");
     $pdo->exec("SET time_zone = '+00:00'");
     return $pdo;
 }
