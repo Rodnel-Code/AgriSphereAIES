@@ -1,108 +1,22 @@
-<!DOCTYPE html>
+<?php
+declare(strict_types=1);
+$page = '01';
+require __DIR__.'/../app/page.php';
+?>
+<!doctype html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SCR-01 · AIES Login</title>
-  <base href="../../public/">
   <link rel="stylesheet" href="assets/theme.css">
   <link rel="stylesheet" href="assets/app.css">
-  <style>
-    .material-symbols-outlined,
-    .material-symbols-rounded,
-    .material-symbols-sharp,
-    .material-icons {
-      display: inline-block;
-      width: 1em;
-      height: 1em;
-      line-height: 1 !important;
-      box-sizing: content-box;
-      overflow: hidden;
-      white-space: nowrap;
-      direction: ltr;
-      vertical-align: middle;
-    }
-
-    [hidden] {
-      display: none !important;
-    }
-
-    main>div>.grid {
-      overflow: hidden;
-    }
-
-    #root main .bg-light-surface-container-lowest {
-      border-radius: 2px;
-      box-shadow: none;
-    }
-
-    #loginForm .relative>.material-symbols-outlined {
-      left: 12px;
-      pointer-events: none;
-    }
-
-    #loginForm .relative input {
-      padding-left: 40px;
-    }
-
-    #usernameInput {
-      padding-right: 12px;
-    }
-
-    .login-illustration {
-      width: 100%;
-      height: auto;
-      align-self: center;
-    }
-
-    @media (min-width: 1024px) {
-
-      section[aria-labelledby="loginHeading"],
-      .login-illustration {
-        grid-column: span 6;
-      }
-    }
-
-    @media (max-width: 640px) {
-      header>div {
-        flex-direction: column;
-        height: auto;
-        padding: 12px 0;
-      }
-
-      header>div>div:last-child {
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 4px 12px;
-      }
-
-      main.px-page-margin {
-        padding: 24px 12px;
-      }
-
-      #loginForm .justify-between {
-        flex-wrap: wrap;
-      }
-
-      #loginForm .relative input {
-        font-size: 16px;
-      }
-
-      #identityBadge {
-        flex-shrink: 0;
-      }
-
-      footer {
-        text-align: center;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="assets/login.css">
 </head>
-
 <body
   class="bg-limestone text-on-limestone font-body antialiased selection:bg-sprout-tint selection:text-on-sprout-tint">
-  <div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone"
+  <div id="root" data-screen="01" style="visibility:hidden">
+<div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone"
     data-stitch-vh="min-h-[1024px]===min-h-screen">
 
     <!-- Top Editorial Band -->
@@ -155,7 +69,7 @@
               </div>
 
               <!-- Login Form -->
-              <form id="loginForm" novalidate class="flex flex-col gap-gutter-md">
+              <form action="login.php" method="post" id="loginForm" novalidate class="flex flex-col gap-gutter-md">
                 <div class="flex flex-col gap-gutter-xs">
                   <div class="flex items-center justify-between gap-gutter-sm">
                     <label for="usernameInput" class="font-label text-label-lg text-on-limestone"
@@ -180,7 +94,7 @@
                       data-design-text-token="label-lg">
                       Password <span class="text-light-error" aria-hidden="true">*</span>
                     </label>
-                    <a href="#scr-01a" id="forgotLink"
+                    <a href="forgot-password.php" id="forgotLink"
                       class="font-label text-label-sm text-deep-moss hover:underline transition-colors duration-[120ms] ease-out"
                       data-design-text-token="label-sm">
                       Forgot password?
@@ -246,7 +160,7 @@
               class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm">
               <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">New to
                 AgriSphere?</span>
-              <a href="#scr-02" id="registerLink"
+              <a href="register.php" id="registerLink"
                 class="inline-flex items-center gap-1 font-label text-label-lg text-deep-moss hover:underline transition-colors duration-[120ms] ease-out"
                 data-design-text-token="label-lg">
                 <span>Request an account</span>
@@ -274,6 +188,80 @@
     </footer>
 
   </div>
-</body>
+  </div>
+  <div id="progress" role="status">Loading…</div>
+  <div id="notice" hidden role="alert"></div>
+  <dialog id="modal"></dialog>
+  <script type="module" nonce="<?= $nonce ?>">
+<?php
+require __DIR__.'/../app/ui.php';
+require __DIR__.'/../app/auth-form.php';
+?>
+function bindLogin(form) {
+  const { username, password } = form.elements;
+  const banner = $('#loginBanner');
+  const label = $('#loginBtnLabel');
+  const drawer = $('#policyDrawer');
+  const toggle = $('#policyToggleBtn');
+  toggle.onclick = () => {
+    drawer.hidden = !drawer.hidden;
+    toggle.setAttribute('aria-expanded', String(!drawer.hidden));
+    $('#policyChevron').textContent = drawer.hidden ? 'expand_more' : 'expand_less';
+  };
+  username.oninput = () => {
+    const id = username.value.trim().toLowerCase();
+    $('#identityBadge').hidden = !(id.endsWith('@agrisphere.org') || id === 'evance');
+    $('#usernameError').hidden = true;
+  };
+  password.oninput = () => { $('#passwordError').hidden = true; };
+  password.onkeyup = (event) => { $('#capsWarning').hidden = !event.getModifierState('CapsLock'); };
+  password.onblur = () => { $('#capsWarning').hidden = true; };
+  form.oninput = () => { banner.hidden = true; };
+  function showError(message) {
+    $('#bannerText').textContent = message;
+    banner.classList.add('error', 'border-light-error');
+    banner.hidden = false;
+  }
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const identifier = username.value.trim();
+    $('#usernameError').hidden = !!identifier;
+    $('#passwordError').hidden = !!password.value;
+    if (!identifier || !password.value) {
+      showError('Enter your username or email and password.');
+      (identifier ? password : username).focus();
+      return;
+    }
+    run(async () => {
+      banner.hidden = true;
+      label.textContent = 'Verifying...';
+      let result;
+      try {
+        result = await api('login', { identifier, password: password.value });
+      } catch (error) {
+        showError(error.message);
+        return;
+      } finally {
+        label.textContent = 'Log In';
+      }
+      ss.mode = result.scope;
+      if (result.scope === 'full') await signedIn();
+      else await render(result.scope === 'setup' ? '01f' : '01b');
+    });
+  };
+}
+async function startPage() {
+  const { f } = prepareForm(currentPage);
+  const session = await api('session').catch(() => null);
+  if (session?.scope === 'full') return signedIn();
+  if (session) {
+    ss.mode = session.scope;
+    return render(session.scope === 'setup' ? '01f' : '01b');
+  }
+  bindLogin(f);
+}
 
+run(() => render(currentPage, new URLSearchParams(location.search).get('tab')));
+  </script>
+</body>
 </html>

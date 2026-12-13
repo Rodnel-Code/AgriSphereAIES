@@ -1,12 +1,26 @@
 # AgriSphere Integrated Enterprise System
 
-Open [AgriSphere on XAMPP](http://localhost/AgriSphere2%20-%20Copy/public/) with Apache running, or follow the [Vercel deployment guide](docs/vercel.md). The application uses the 27 templates in `resources/stitch`, the compiled Tailwind theme, locally hosted fonts and the JavaScript module in `public/assets`. No Node process is required at runtime.
+Open [AgriSphere on XAMPP](http://localhost/AgriSphere2%20-%20Copy/public/) with Apache running, or follow the [Vercel deployment guide](docs/vercel.md). Each of the 17 pages in public/ contains its PHP setup, HTML and page script. Stylesheets and fonts are in public/assets. No Node process is required at runtime.
 
 For first access, sign in with the administrator credentials. If using a temporary password, enter it again as the current password, select a new passphrase, sign in again and save the five recovery codes. Under Administration & Audit → Reference Data, create employee records before users register. Administrators can also provision users directly. Populate products, suppliers and customers before creating orders.
 
 The XAMPP recovery verifier uses AIES_KEY or the private `recovery.key` in C:\xampp\private\AgriSphere2. Keep that key stable. The session endpoint restores unfinished first-login and password-change screens. The bundle endpoint reads multiple resources with each resource's existing access checks.
 
 PHP 8.2+ requires pdo_mysql, mbstring, BCMath, OpenSSL and Argon2id. Use XAMPP MariaDB 10.4 or MySQL 8.0.16+ with InnoDB. Run `composer install` if vendor is missing.
+
+## Page structure
+
+Start with [login.php](public/login.php). PHP loads the common setup from app/page.php. The HTML defines the form. The script at the bottom loads shared helpers with require and connects the form to api.php. The API uses config/database.php for PDO.
+
+| Purpose | Files under public/ |
+| --- | --- |
+| Sign in and register | login.php, register.php |
+| Account recovery | forgot-password.php, verify-email.php, recover.php, account-help.php, change-password.php, recovery-codes.php |
+| Role dashboard | dashboard.php |
+| Operations | orders.php, repairs.php, scheduling.php, procurement.php, quality.php, expiry.php, maintenance.php |
+| Administration | admin.php |
+
+The map in app/page.php converts screen IDs used by notifications and dashboard shortcuts to PHP filenames. app/ui.php handles requests, dialogs and refreshes. app/navigation.php builds the role menu. app/auth-form.php sets up authentication form controls.
 
 ## Installation
 
@@ -28,7 +42,7 @@ $env:AIES_SAMPLE_DATA = '0'
 php -S 127.0.0.1:8000 -t public
 ```
 
-4. Open [options](http://127.0.0.1:8000/index.php?r=options) to check JSON, then [sign in](http://127.0.0.1:8000/) as admin. The bootstrap creates HQ and the administrator. Set AIES_SAMPLE_DATA=0 to keep business tables empty. The original dashboard automatically adds sample records when this flag is unset outside aies_test. For a separate populated test installation, use an empty database named aies_case_test, run the CLI installer, then run `php bin/seed-case-study.php` with AIES_ADMIN_PASSWORD set in place of the admin bootstrap. Configure optional email via bin/setup-gmail.ps1 and AIES_LOGIN_URL.
+4. Open [options](http://127.0.0.1:8000/api.php?r=options) to check JSON, then [sign in](http://127.0.0.1:8000/) as admin. The bootstrap creates HQ and the administrator. Set AIES_SAMPLE_DATA=0 to keep business tables empty. The original dashboard automatically adds sample records when this flag is unset outside aies_test. For a separate populated test installation, use an empty database named aies_case_test, run the CLI installer, then run `php bin/seed-case-study.php` with AIES_ADMIN_PASSWORD set in place of the admin bootstrap. Configure optional email via bin/setup-gmail.ps1 and AIES_LOGIN_URL.
 
 5. Schedule `php bin/scheduled.php` daily against the same database. It opens upcoming work orders, sends expiry notices, checks reorder points, expires idle sessions and removes old request counters.
 
@@ -40,7 +54,7 @@ Some screens join related documents in PHP and load matching rows before paginat
 
 ## Request conventions
 
-Use /index.php?r=RESOURCE and append &id=123 for a record or action target. The default scope is the user's home branch. Append &branch=2 to select a permitted location. A branch_grants row can give view or work access within role permissions. The executive dashboard aggregates permitted summaries across locations when no branch is selected. Ordinary list endpoints return up to 100 rows, use &offset=100 for the next page. For users use &q= and &state= filters. Tickets and operational queues accept &state= where supported.
+Use /api.php?r=RESOURCE and append &id=123 for a record or action target. The default scope is the user's home branch. Append &branch=2 to select a permitted location. A branch_grants row can give view or work access within role permissions. The executive dashboard aggregates permitted summaries across locations when no branch is selected. Ordinary list endpoints return up to 100 rows, use &offset=100 for the next page. For users use &q= and &state= filters. Tickets and operational queues accept &state= where supported.
 
 Every write requires Content-Type application/json and X-AIES 1 as a custom header (header name X-AIES, value 1). Use same-origin requests with the HttpOnly, SameSite=Strict session cookie. Do not enable unrestricted CORS. Send an empty JSON object for actions without fields. Send integer IDs, JSON booleans, positive decimal quantities as strings or integers, calendar dates YYYY-MM-DD and UTC times YYYY-MM-DD HH:MM:SS. Fields with ? below are optional. Responses wrap results in data. Check HTTP status first. Errors include 400 malformed JSON, 401 invalid credentials/session, 403 denied, 404 unavailable, 409 conflict, 422 invalid data and 429 rate limit. Failed sign-in returns a generic message inside data.error.
 

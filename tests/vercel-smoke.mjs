@@ -13,10 +13,10 @@ for (let attempt = 0; attempt < 30; attempt++) {
   await sleep(500);
 }
 for (const [path, marker] of [
-  ['/', 'assets/app.js'],
-  ['/index.php?view=01', 'id="loginForm"'],
-  ['/index.php?view=02', 'id="fullName"'],
-  ['/assets/app.js', 'async function render'],
+  ['/', 'id="loginForm"'],
+  ['/login.php', 'id="loginForm"'],
+  ['/register.php', 'id="fullName"'],
+  ['/forgot-password.php', 'async function render'],
   ['/assets/app.css', '@font-face'],
   ['/assets/theme.css', '.font-body'],
 ]) {

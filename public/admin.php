@@ -1,41 +1,22 @@
-<!DOCTYPE html>
+<?php
+declare(strict_types=1);
+$page = '10';
+require __DIR__.'/../app/page.php';
+?>
+<!doctype html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>· Administration &amp; Audit</title>
-
-
-
-
-
-
-  <style>
-    .material-symbols-outlined,
-    .material-symbols-rounded,
-    .material-symbols-sharp,
-    .material-icons {
-      display: inline-block;
-      width: 1em;
-      height: 1em;
-      line-height: 1 !important;
-      box-sizing: content-box;
-      overflow: hidden;
-      white-space: nowrap;
-      direction: ltr;
-      vertical-align: middle;
-    }
-
-    [hidden] {
-      display: none !important;
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgriSphere Integrated Enterprise System</title>
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/screens.css">
 </head>
-
 <body
   class="bg-limestone text-on-limestone font-body antialiased selection:bg-sprout-tint selection:text-on-sprout-tint">
-  <div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone"
+  <div id="root" data-screen="10" style="visibility:hidden">
+<div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone"
     data-stitch-vh="min-h-[1024px]===min-h-screen">
     <header class="sticky top-0 z-30 bg-limestone border-b border-light-outline-variant">
       <div class="px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
@@ -58,16 +39,7 @@
         <div class="p-gutter-md flex flex-col gap-gutter-sm">
           <span class="px-gutter-sm font-mono text-mono-md uppercase text-light-on-surface-variant"
             data-design-text-token="mono-md">AIES Modules</span>
-          <nav class="flex flex-col gap-1">
-            <a href="#"
-              class="flex items-center gap-gutter-sm px-gutter-md py-2 text-on-limestone hover:bg-light-surface-container-lowest rounded font-label text-label-lg"><span
-                class="material-symbols-outlined text-[18px]">dashboard</span><span
-                data-design-text-token="label-lg">Dashboard</span></a>
-            <a href="#"
-              class="flex items-center gap-gutter-sm px-gutter-md py-2 bg-deep-moss text-on-deep-moss rounded font-label text-label-lg"><span
-                class="material-symbols-outlined text-[18px]">admin_panel_settings</span><span
-                data-design-text-token="label-lg">Admin &amp; Audit</span></a>
-          </nav>
+          <nav class="flex flex-col gap-1" data-link-class="flex items-center gap-gutter-sm px-gutter-md py-2 text-on-limestone hover:bg-light-surface-container-lowest rounded font-label text-label-lg"></nav>
         </div>
         <div class="p-gutter-md border-t border-light-outline-variant flex items-center justify-between">
           <span class="font-mono text-mono-md uppercase text-light-on-surface-variant"
@@ -276,10 +248,241 @@
       <span id="scr10ToastText" data-design-text-token="label-lg"></span>
     </div>
   </div>
+  </div>
+  <div id="progress" role="status">Loading…</div>
+  <div id="notice" hidden role="alert"></div>
+  <dialog id="modal"></dialog>
+  <script type="module" nonce="<?= $nonce ?>">
+<?php
+require __DIR__.'/../app/ui.php';
+require __DIR__.'/../app/navigation.php';
+?>
+async function startPage() {
+  const manage = can('admin');
+  tabs(manage ? ['users', 'ref', 'audit'] : ['audit']);
+  await load('audit_events');
+  table(
+    1,
+    arr('audit_events').map((x) => [
+      x.occurred_at,
+      x.actor_label + ' · ' + (x.role_label || '—'),
+      x.action_code + ' · ' + (x.record_key || x.screen),
+    ]),
+  );
+  show('#tempPwdPanel', false);
+  if (!manage) {
+    $('#tabUsers').remove();
+    $('#tabRef').remove();
+    return;
+  }
+  await load('users registrations roles reset_requests employees products customers suppliers');
+  await load('permissions role_permissions');
+  const rolePerms = box('Role permissions');
+  paginateList(rolePerms, arr('roles').map((r) => {
+    const ids = arr('role_permissions').filter((x) => x.role_id === r.id).map((x) => x.permission_id);
+    const codes = arr('permissions').filter((x) => ids.includes(x.id)).map((x) => x.code).sort();
+    return line(el('strong', r.name), el('span', codes.join(' · ') || 'No permissions'));
+  }));
+  $('#tabAudit').append(rolePerms);
+  const search = $('input[type=search]'),
+    filter = options(
+      $('#tabUsers select'),
+      ['active', 'pending', 'locked', 'rejected', 'deactivated'].map((s) => [s, label(s)]),
+      'All statuses',
+    );
+  const account = { role_id: arr('roles'), branch_id: active('branches') };
+  click($('#tabUsers button'), () =>
+    edit('Create user', { employee_no: 'text', username: 'text', work_email: 'email', ...account }, (d) =>
+      save('create_user', d),
+    ),
+  );
+  function draw() {
+    table(
+      0,
+      arr('users')
+        .filter(
+          (x) =>
+            (!filter.value || filter.value === x.state) &&
+            [x.full_name, x.employee_no, x.username, x.work_email]
+              .join(' ')
+              .toLowerCase()
+              .includes(search.value.toLowerCase()),
+        )
+        .map((x) => [
+          x.full_name + ' · ' + x.employee_no,
+          x.role + ' · ' + name('branches', x.branch_id),
+          badge(x.state),
+          line(
+            x.state === 'locked' && act('Unlock', 'unlock', x.id),
+            x.can_resend && act('Resend email', 'resend_account', x.id),
+            x.state === 'active' &&
+            btn('Change role', () => edit('Role and branch', account, (d) => save('role', d, x.id), x)),
+            x.state === 'active' &&
+            btn('Deactivate', () =>
+              popup('Deactivate ' + x.full_name + '?', act('Confirm', 'deactivate', x.id)),
+            ),
+          ),
+        ]),
+    );
+  }
+  search.oninput = draw;
+  filter.onchange = draw;
+  draw();
+  const registrations = arr('registrations').filter((x) => x.state === 'pending');
+  const regQueue = box(
+    'Pending account requests',
+    ...registrations.map((x) => {
+      const actions = el('div', '', 'request-actions');
+      actions.append(
+        badge(x.employee_match ? 'directory_verified' : 'unverified'),
+        btn('Review & verify', () =>
+          popup(
+            'Verify account request',
+            el('p', 'Full name: ' + x.submitted_name),
+            el('p', 'Employee ID: ' + (x.employee_no || '—')),
+            el('p', 'Username: ' + (x.username || '—')),
+            el('p', 'Gmail: ' + (x.work_email || '—')),
+            el('p', 'Requested: ' + x.requested_role + ' · ' + x.requested_branch),
+            el(
+              'p',
+              x.employee_match
+                ? 'Directory match: ' + x.employee_name
+                : 'Employee ID not found in active directory for this branch. Add them in Reference Data before approving.',
+            ),
+            line(
+              x.employee_match && act('Verify & create account', 'approve', x.id),
+              btn('Reject', () =>
+                edit('Reject account request', { 'reason?': 'long' }, (d) => save('reject', d, x.id)),
+              ),
+            ),
+          ),
+        ),
+      );
+      const row = line(
+        el(
+          'span',
+          [
+            x.submitted_name + ' · ' + (x.employee_no || '—'),
+            x.work_email || '—',
+            x.requested_role + ' · ' + x.requested_branch,
+          ].join(' · '),
+          'request-info',
+        ),
+        actions,
+      );
+      row.classList.add('request-row');
+      return row;
+    }),
+    registrations.length ? '' : 'No pending account requests.',
+  );
+  $('#tempPwdPanel').before(regQueue);
+  const requests = arr('reset_requests').filter((x) => x.state === 'pending');
+  function verifyRequest(x) {
+    const panel = $('#tempPwdPanel'),
+      id = $('#companyIdCheckedChk'),
+      identity = $('#identityVerifiedChk'),
+      generate = $('#genTempPwdBtn');
+    panel.hidden = false;
+    show('#tempPwdResult', false);
+    id.checked = identity.checked = false;
+    id.disabled = identity.disabled = false;
+    generate.disabled = true;
+    const details = [
+      x.submitted_name + ' · ' + x.employee_no,
+      x.work_email,
+      name('roles', x.role_id) + ' · ' + name('branches', x.branch_id),
+      x.contact_email,
+    ];
+    all('#tempPwdPanel>div:nth-of-type(2)>div>span:last-child').forEach(
+      (n, i) => (n.textContent = details[i]),
+    );
+    id.onchange = identity.onchange = () => (generate.disabled = !(id.checked && identity.checked));
+    click(generate, async () => {
+      const out = await api(
+        'temporary',
+        { request_id: x.id, id_checked: id.checked, identity_verified: identity.checked },
+        x.user_id,
+      );
+      text('#generatedPwdValue', out.temporary_password);
+      text(
+        '#tempPwdResult [data-design-text-token="body-sm"]',
+        'Hand over privately after identity verification. The user must change this password on first login.',
+      );
+      show('#tempPwdResult', true);
+      generate.disabled = id.disabled = identity.disabled = true;
+      click($('#copyTempPwdBtn'), async () => {
+        await navigator.clipboard.writeText(out.temporary_password);
+        text('#copyBtnLabel', 'Copied');
+      });
+      panel.append(btn('Done', () => render('10', 'users')));
+    });
+    panel.scrollIntoView({ block: 'center' });
+  }
+  const queue = box(
+    'Password reset requests',
+    ...requests.map((x) =>
+      line(
+        x.submitted_name,
+        x.employee_no,
+        x.contact_email,
+        x.user_id ? btn('Issue temporary password', () => verifyRequest(x)) : 'No account match',
+      ),
+    ),
+    requests.length ? '' : 'No pending requests.',
+  );
+  $('#tempPwdPanel').before(queue);
+  const base = { code: 'text', name: 'text' },
+    contact = { ...base, 'email?': 'email', 'phone?': 'text' };
+  const specs = {
+    branches: { ...base, timezone_name: 'text' },
+    products: {
+      sku: 'text',
+      name: 'text',
+      category: 'text',
+      unit: 'text',
+      expiry_tracked: 'checkbox',
+      serialized: 'checkbox',
+      warranty_months: 'number',
+    },
+    customers: { ...contact, 'delivery_address?': 'long' },
+    suppliers: contact,
+    employees: { employee_no: 'text', full_name: 'text', branch_id: active('branches') },
+  };
+  const cards = $('#tabRef>div');
+  cards.append(cards.firstElementChild.cloneNode(true));
+  Object.entries(specs).forEach(([key, spec], i) => {
+    const card = cards.children[i],
+      title = label(key);
+    card.firstElementChild.textContent = title;
+    card.lastElementChild.textContent = active(key).length;
+    card.role = 'button';
+    card.tabIndex = 0;
+    card.style.cursor = 'pointer';
+    card.onkeydown = (e) => {
+      if (e.key === 'Enter') card.click();
+    };
+    click(card, () =>
+      popup(
+        title,
+        btn('Add', () => edit(title, spec, (d) => save(key, d))),
+        ...active(key).map((x) =>
+          line(
+            x.name || x.full_name,
+            btn('Edit', () => edit(title, spec, (d) => save(key, d, x.id, 'PATCH'), x)),
+            btn('Archive', () =>
+              popup(
+                'Archive record?',
+                btn('Confirm', () => save(key, {}, x.id, 'DELETE')),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  });
+}
 
-
-
-
+run(() => render(currentPage, new URLSearchParams(location.search).get('tab')));
+  </script>
 </body>
-
 </html>

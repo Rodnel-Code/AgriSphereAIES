@@ -16,9 +16,7 @@ COPY Caddyfile /etc/caddy/Caddyfile
 COPY app/ ./app/
 COPY config/database.php ./config/
 COPY database/columns.json ./database/
-COPY resources/home.html ./resources/
-COPY resources/stitch/ ./resources/stitch/
-COPY public/index.php deploy/cron.php ./public/
+COPY public/*.php deploy/cron.php ./public/
 COPY public/assets/ ./public/assets/
 COPY bin/scheduled.php bin/check-runtime.php ./bin/
 RUN php bin/check-runtime.php

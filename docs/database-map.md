@@ -20,8 +20,8 @@ Each relationship points to the referenced table's id. The final column lists PH
 
 | Table | Columns besides id | Foreign keys | Direct references |
 | --- | --- | --- | --- |
-| branches | code, name, timezone_name, active | — | app/auth.php, app/operations.php, app/resources.php, app/service.php, bin/scheduled.php, bin/seed-case-study.php, public/index.php, bin/admin.php, app/mail.php |
-| roles | code, name, privileged | — | app/auth.php, app/resources.php, bin/check.php, bin/seed-case-study.php, public/index.php, bin/admin.php, app/mail.php |
+| branches | code, name, timezone_name, active | — | app/auth.php, app/operations.php, app/resources.php, app/service.php, bin/scheduled.php, bin/seed-case-study.php, public/api.php, bin/admin.php, app/mail.php |
+| roles | code, name, privileged | — | app/auth.php, app/resources.php, bin/check.php, bin/seed-case-study.php, public/api.php, bin/admin.php, app/mail.php |
 | permissions | code | — | app/auth.php, app/core.php, app/resources.php, bin/check.php, bin/seed-case-study.php |
 | role_permissions | role_id, permission_id | role_id → roles, permission_id → permissions | app/auth.php, app/core.php, app/resources.php, bin/check.php, bin/seed-case-study.php |
 | employees | employee_no, full_name, branch_id, active | branch_id → branches | app/auth.php, app/resources.php, app/service.php, bin/seed-case-study.php, bin/admin.php, app/mail.php |

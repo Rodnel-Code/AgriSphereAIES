@@ -1,0 +1,88 @@
+.material-symbols-outlined,
+    .material-symbols-rounded,
+    .material-symbols-sharp,
+    .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    main>div>.grid {
+      overflow: hidden;
+    }
+
+    #root main .bg-light-surface-container-lowest {
+      border-radius: 2px;
+      box-shadow: none;
+    }
+
+    #loginForm .relative>.material-symbols-outlined {
+      left: 12px;
+      pointer-events: none;
+    }
+
+    #loginForm .relative input {
+      padding-left: 40px;
+    }
+
+    #usernameInput {
+      padding-right: 12px;
+    }
+
+    .login-illustration {
+      width: 100%;
+      height: auto;
+      align-self: center;
+    }
+
+    @media (min-width: 1024px) {
+
+      section[aria-labelledby="loginHeading"],
+      .login-illustration {
+        grid-column: span 6;
+      }
+    }
+
+    @media (max-width: 640px) {
+      header>div {
+        flex-direction: column;
+        height: auto;
+        padding: 12px 0;
+      }
+
+      header>div>div:last-child {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px 12px;
+      }
+
+      main.px-page-margin {
+        padding: 24px 12px;
+      }
+
+      #loginForm .justify-between {
+        flex-wrap: wrap;
+      }
+
+      #loginForm .relative input {
+        font-size: 16px;
+      }
+
+      #identityBadge {
+        flex-shrink: 0;
+      }
+
+      footer {
+        text-align: center;
+      }
+    }

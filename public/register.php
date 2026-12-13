@@ -1,30 +1,21 @@
-<!DOCTYPE html><html lang="en"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>· AIES Account Registration</title>
-  
-  
-  
-  
-  
-  
-  <style>
-    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
-      display: inline-block;
-      width: 1em;
-      height: 1em;
-      line-height: 1 !important;
-      box-sizing: content-box;
-      overflow: hidden;
-      white-space: nowrap;
-      direction: ltr;
-      vertical-align: middle;
-    }
-    [hidden] { display: none !important; }
-  </style>
+<?php
+declare(strict_types=1);
+$page = '02';
+require __DIR__.'/../app/page.php';
+?>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgriSphere Integrated Enterprise System</title>
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/screens.css">
 </head>
 <body class="bg-limestone text-on-limestone font-body antialiased selection:bg-sprout-tint selection:text-on-sprout-tint">
-  <div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div id="root" data-screen="02" style="visibility:hidden">
+<div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
     <!-- Top Editorial Band (matches SCR-01 shell) -->
     <header class="bg-moss-olive text-on-moss-olive border-b border-light-outline-variant">
@@ -59,7 +50,7 @@
           </div>
 
           <!-- Registration Form -->
-          <form id="regForm" novalidate="" class="flex flex-col gap-gutter-md">
+          <form action="register.php" method="post" id="regForm" novalidate="" class="flex flex-col gap-gutter-md">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
               <!-- Full Name -->
               <div class="flex flex-col gap-gutter-xs">
@@ -152,7 +143,7 @@
             </div>
 
             <div class="pt-gutter-sm flex flex-col sm:flex-row items-center justify-between gap-gutter-md border-t border-light-outline-variant">
-              <a href="#" id="backToLoginLink" class="inline-flex items-center gap-1.5 font-label text-label-lg text-deep-moss hover:underline transition-colors duration-[120ms] ease-out" data-design-text-token="label-lg">
+              <a href="login.php" id="backToLoginLink" class="inline-flex items-center gap-1.5 font-label text-label-lg text-deep-moss hover:underline transition-colors duration-[120ms] ease-out" data-design-text-token="label-lg">
                 <span class="material-symbols-outlined text-[16px]">arrow_back</span>
                 <span>Back to Login</span>
               </a>
@@ -172,8 +163,37 @@
     
 
   </div>
+  </div>
+  <div id="progress" role="status">Loading…</div>
+  <div id="notice" hidden role="alert"></div>
+  <dialog id="modal"></dialog>
+  <script type="module" nonce="<?= $nonce ?>">
+<?php
+require __DIR__.'/../app/ui.php';
+require __DIR__.'/../app/auth-form.php';
+?>
+async function startPage() {
+  const { f } = prepareForm(currentPage);
+  const o = await api('options');
+  options($('#requestedRole'), o.roles, 'Select role');
+  options($('#branch'), o.branches, 'Select branch');
+  submit(f, async () => {
+    await api('register', {
+        full_name: $('#fullName').value,
+        employee_no: $('#employeeId').value,
+        work_email: $('#workEmail').value,
+        username: $('#username').value,
+        password: $('#password').value,
+        confirm: $('#confirmPassword').value,
+        role_id: +$('#requestedRole').value,
+        branch_id: +$('#branch').value,
+      });
+    ss.pageMessage = 'Request submitted for administrator review.';
+    await render('01');
+  });
+}
 
-  
-
-
-</body></html>
+run(() => render(currentPage, new URLSearchParams(location.search).get('tab')));
+  </script>
+</body>
+</html>

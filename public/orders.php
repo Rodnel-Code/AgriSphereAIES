@@ -1,22 +1,21 @@
-<!DOCTYPE html><html lang="en"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>· Order &amp; Inventory</title>
-  
-  
-  
-  
-  
-  
-  <style>
-    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
-      display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
-    }
-    [hidden] { display: none !important; }
-  </style>
+<?php
+declare(strict_types=1);
+$page = '04';
+require __DIR__.'/../app/page.php';
+?>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgriSphere Integrated Enterprise System</title>
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/screens.css">
 </head>
 <body class="bg-limestone text-on-limestone font-body antialiased selection:bg-sprout-tint selection:text-on-sprout-tint">
-  <div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div id="root" data-screen="04" style="visibility:hidden">
+<div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone" data-stitch-vh="min-h-[1024px]===min-h-screen">
     <!-- Shared AIES Header -->
     <header class="sticky top-0 z-30 bg-limestone border-b border-light-outline-variant">
       <div class="px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
@@ -38,10 +37,7 @@
       <aside class="w-full md:w-64 shrink-0 bg-light-surface-container-low border-b md:border-b-0 md:border-r border-light-outline-variant flex flex-col justify-between">
         <div class="p-gutter-md flex flex-col gap-gutter-sm">
           <span class="px-gutter-sm font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">AIES Modules</span>
-          <nav class="flex flex-col gap-1" aria-label="AIES Modules">
-            <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-2 text-on-limestone hover:bg-light-surface-container-lowest rounded font-label text-label-lg"><span class="material-symbols-outlined text-[18px]">dashboard</span><span data-design-text-token="label-lg">Dashboard</span></a>
-            <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-2 bg-deep-moss text-on-deep-moss rounded font-label text-label-lg"><span class="material-symbols-outlined text-[18px]">inventory_2</span><span data-design-text-token="label-lg">Order &amp; Inventory</span></a>
-          </nav>
+          <nav class="flex flex-col gap-1" aria-label="AIES Modules" data-link-class="flex items-center gap-gutter-sm px-gutter-md py-2 text-on-limestone hover:bg-light-surface-container-lowest rounded font-label text-label-lg"></nav>
         </div>
         <div class="p-gutter-md border-t border-light-outline-variant flex items-center justify-between">
           <span class="font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Session</span>
@@ -97,7 +93,7 @@
 
             <!-- Sales Order Form + Active Orders Table -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-              <form id="orderForm" class="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
+              <form action="orders.php" method="post" id="orderForm" class="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
                 <h2 class="font-headline text-headline-md uppercase text-on-limestone border-b border-light-outline-variant pb-gutter-sm" data-design-text-token="headline-md">New Sales Order</h2>
                 <div class="flex flex-col gap-gutter-xs">
                   <label class="font-label text-label-sm text-on-limestone" data-design-text-token="label-sm">Customer *</label>
@@ -124,18 +120,20 @@
                 <button type="submit" class="w-full py-2 px-3 bg-deep-moss text-on-deep-moss hover:bg-moss-olive rounded font-label text-label-lg transition-colors duration-[120ms] ease-out" data-design-text-token="label-lg">Create &amp; Check Stock</button>
               </form>
 
-              <div class="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-sm overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                  <thead>
-                    <tr class="border-b border-light-outline-variant bg-light-surface-container-low">
-                      <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Order</th>
-                      <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Customer &amp; Item</th>
-                      <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Status</th>
-                      <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant text-right" data-design-text-token="mono-md">Controls</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-light-outline-variant"></tbody>
-                </table>
+              <div class="table-results lg:col-span-8">
+                <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-sm overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="border-b border-light-outline-variant bg-light-surface-container-low">
+                        <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Order</th>
+                        <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Customer &amp; Item</th>
+                        <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Status</th>
+                        <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant text-right" data-design-text-token="mono-md">Controls</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-light-outline-variant"></tbody>
+                  </table>
+                </div>
               </div>
             </div>
           </div>
@@ -144,7 +142,7 @@
         <!-- Tab 2: Transfers -->
         <section id="tabTransfers" hidden="" class="flex-1 bg-limestone py-gutter-xl px-page-margin">
           <div class="max-w-[1060px] grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-            <form id="transferForm" class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
+            <form action="orders.php" method="post" id="transferForm" class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
               <h2 class="font-headline text-headline-md uppercase text-on-limestone border-b border-light-outline-variant pb-gutter-sm" data-design-text-token="headline-md">Request Stock Transfer</h2>
               <div class="grid grid-cols-2 gap-gutter-sm">
                 <div class="flex flex-col gap-gutter-xs">
@@ -167,18 +165,20 @@
               <button type="submit" class="w-full py-2 px-3 bg-deep-moss text-on-deep-moss rounded font-label text-label-lg" data-design-text-token="label-lg">Request Transfer</button>
             </form>
 
-            <div class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-sm overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="border-b border-light-outline-variant bg-light-surface-container-low">
-                    <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Transfer</th>
-                    <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Route</th>
-                    <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Status</th>
-                    <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant text-right" data-design-text-token="mono-md">Action</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-light-outline-variant"></tbody>
-              </table>
+            <div class="table-results lg:col-span-7">
+              <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-sm overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-light-outline-variant bg-light-surface-container-low">
+                      <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Transfer</th>
+                      <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Route</th>
+                      <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Status</th>
+                      <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant text-right" data-design-text-token="mono-md">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-light-outline-variant"></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </section>
@@ -190,8 +190,171 @@
       <span id="scr04ToastText" data-design-text-token="label-lg"></span>
     </div>
   </div>
+  </div>
+  <div id="progress" role="status">Loading…</div>
+  <div id="notice" hidden role="alert"></div>
+  <dialog id="modal"></dialog>
+  <script type="module" nonce="<?= $nonce ?>">
+<?php
+require __DIR__.'/../app/ui.php';
+require __DIR__.'/../app/navigation.php';
+?>
+async function startPage() {
+  if (can('audit')) return summary();
+  const warehouse = can('warehouse'),
+    sales = can('sales'),
+    service = can('service');
+  tabs(warehouse || can('manage overview') ? ['orders', 'transfers'] : ['orders']);
+  await load('products stock');
+  if (!can('buy')) await load('sales_orders sales_lines customers');
+  if (service || sales || can('overview')) await load('sold_units');
+  if (warehouse || can('manage overview')) await load('transfers');
+  const f = $('#orderForm'),
+    [customer, product, qty, loc, note] = formFields('#orderForm');
+  const cust = convert(customer, active('customers'), 'Select customer');
+  options(product, active('products'), 'Select product');
+  options(loc, arr('branches'), 'Location', me.scope_branch);
+  loc.disabled = true;
+  const filter = options($('#locFilter'), active('branches'), 'Location', me.scope_branch);
+  filter.onchange = () => run(() => switchBranch(filter.value));
+  if (!sales) {
+    filter.parentElement.append(product);
+    f.remove();
+  }
+  const cols = all('#tabOrders>div>div:nth-child(2)>div');
+  function stock() {
+    const list = arr('stock').filter((x) => x.product_id == product.value);
+    const unit = find('products', product.value).unit || '';
+    qty.parentElement.querySelector('label').textContent =
+      'Quantity ' + (unit ? '(' + unit + ') ' : '') + '*';
+    const rec = list.find((x) => +x.available > 0);
+    text(
+      '#tabOrders>div>div:first-child>span',
+      rec ? 'FEFO · ' + rec.batch_no + ' · ' + (rec.expiry_on || 'Undated') : 'No eligible batch',
+    );
+    ['available', 'reserved', 'held', 'expired'].forEach((key, i) => {
+      const total = list.reduce((sum, row) => sum + Number(row[key] ?? 0), 0);
+      cols[i].lastElementChild.textContent = String(Number(total.toFixed(3)));
+    });
+  }
+  product.selectedIndex = product.options.length > 1 ? 1 : 0;
+  product.onchange = stock;
+  stock();
+  qty.step = '.001';
+  qty.min = '.001';
+  submit(f, () =>
+    save('order', {
+      customer_id: +cust.value,
+      product_id: +product.value,
+      qty: qty.value,
+      delivery_note: note.value,
+    }),
+  );
+  table(
+    0,
+    arr('sales_orders').map((o) => {
+      const l = arr('sales_lines').find((x) => x.order_id === o.id) || {},
+        p = find('products', l.product_id);
+      return [
+        o.code,
+        (o.customer || name('customers', o.customer_id)) +
+          (l.product ? ' · ' + l.product + ' × ' + l.qty : o.delivery_note ? ' · ' + o.delivery_note : ''),
+        badge(o.state),
+        line(
+          warehouse && o.state === 'reserved' && act('Pick/Pack', 'pack', o.id),
+          warehouse &&
+          o.state === 'packed' &&
+          btn('Dispatch', () =>
+            p.serialized
+              ? edit('Serial numbers, one per line', { serials: 'long' }, (d) =>
+                save('dispatch', { serials: d.serials.trim().split(/\s+/) }, o.id),
+              )
+              : save('dispatch', {}, o.id),
+          ),
+          warehouse && o.state === 'dispatched' && act('Deliver', 'deliver', o.id),
+          (warehouse || sales) &&
+          ['shortage', 'packed', 'reserved'].includes(o.state) &&
+          btn('Cancel', () => popup('Cancel order?', act('Confirm', 'cancel', o.id))),
+          o.state === 'shortage' &&
+          (sales || warehouse) &&
+          btn('View request', async () => {
+            await load('purchase_requests');
+            popup(
+              'Purchase requests',
+              ...arr('purchase_requests')
+                .filter((x) => x.sales_line_id === l.id)
+                .map((x) => el('p', x.code + ' · ' + x.qty + ' · ' + x.state)),
+            );
+          }),
+        ),
+      ];
+    }),
+  );
+  if (can('buy'))
+    $('main .table-results').replaceChildren(
+      box(
+        'Stock by product',
+        ...(stats.stock.length
+          ? stats.stock.map((s) => line(name('products', s.product_id), s.available + ' ' + s.unit))
+          : [el('p', 'No approved stock yet.')]),
+      ),
+    );
+  if (service || sales || can('overview'))
+    $('#tabOrders>div').append(
+      box(
+        'Sales records',
+        ...arr('sold_units').map((x) => line(x.serial_no, x.order_code, x.warranty_until)),
+      ),
+    );
+  const tf = $('#transferForm');
+  if (!warehouse) tf.remove();
+  else {
+    const [src, dest, batch, q] = formFields('#transferForm');
+    options(src, arr('branches'), 'Source', me.scope_branch);
+    src.disabled = true;
+    options(
+      dest,
+      active('branches').filter((x) => x.id !== me.scope_branch),
+      'Destination',
+    );
+    options(
+      batch,
+      arr('stock')
+        .filter((x) => +x.available > 0)
+        .map((x) => [x.batch_id, x.name + ' · ' + x.batch_no]),
+      'Choose batch',
+    );
+    q.step = '.001';
+    q.min = '.001';
+    batch.onchange = () => {
+      const unit = arr('stock').find((s) => s.batch_id == batch.value)?.unit;
+      q.parentElement.querySelector('label').textContent =
+        'Quantity ' + (unit ? '(' + unit + ') ' : '') + '*';
+    };
+    batch.onchange();
+    submit(tf, () => save('transfer', { destination_id: +dest.value, batch_id: +batch.value, qty: q.value }));
+  }
+  table(
+    can('buy') ? 0 : 1,
+    arr('transfers').map((x) => [
+      x.code,
+      name('branches', x.source_id) + ' → ' + name('branches', x.destination_id) + ' · ' + x.qty,
+      badge(x.state),
+      line(
+        warehouse &&
+        x.source_id === me.scope_branch &&
+        x.state === 'requested' &&
+        act('Dispatch', 'send_transfer', x.id),
+        warehouse &&
+        x.destination_id === me.scope_branch &&
+        x.state === 'dispatched' &&
+        act('Confirm receipt', 'receive_transfer', x.id),
+      ),
+    ]),
+  );
+}
 
-  
-
-
-</body></html>
+run(() => render(currentPage, new URLSearchParams(location.search).get('tab')));
+  </script>
+</body>
+</html>

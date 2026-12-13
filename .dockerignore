@@ -9,7 +9,5 @@
 !deploy/cron.php
 !config/database.php
 !database/columns.json
-!resources/home.html
-!resources/stitch/*.html
-!public/index.php
+!public/*.php
 !public/assets/**

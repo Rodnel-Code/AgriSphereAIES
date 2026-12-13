@@ -1,22 +1,21 @@
-<!DOCTYPE html><html lang="en"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>· Enter Code</title>
-  
-  
-  
-  
-  
-  
-  <style>
-    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
-      display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
-    }
-    [hidden] { display: none !important; }
-  </style>
+<?php
+declare(strict_types=1);
+$page = '01c';
+require __DIR__.'/../app/page.php';
+?>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgriSphere Integrated Enterprise System</title>
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/screens.css">
 </head>
 <body class="bg-limestone text-on-limestone font-body antialiased selection:bg-sprout-tint selection:text-on-sprout-tint">
-  <div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div id="root" data-screen="01c" style="visibility:hidden">
+<div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone" data-stitch-vh="min-h-[1024px]===min-h-screen">
     <header class="bg-moss-olive text-on-moss-olive border-b border-light-outline-variant">
       <div class="max-w-[1280px] mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
         <div class="flex items-center gap-gutter-sm">
@@ -47,7 +46,7 @@
             <span id="codeBannerText" class="font-body text-body-sm" data-design-text-token="body-sm"></span>
           </div>
 
-          <form id="codeForm" novalidate="" class="flex flex-col gap-gutter-md">
+          <form action="verify-email.php" method="post" id="codeForm" novalidate="" class="flex flex-col gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-lg text-on-limestone" data-design-text-token="label-lg">
                 6-digit code <span class="text-light-error" aria-hidden="true">*</span>
@@ -73,7 +72,7 @@
             <button type="button" id="resendCodeBtn" class="font-label text-label-lg text-deep-moss hover:underline transition-colors duration-[120ms] ease-out" data-design-text-token="label-lg">
               Resend code
             </button>
-            <a href="#" id="backHelpLink" class="inline-flex items-center gap-1 font-label text-label-sm text-light-on-surface-variant hover:text-deep-moss hover:underline" data-design-text-token="label-sm">
+            <a href="forgot-password.php" id="backHelpLink" class="inline-flex items-center gap-1 font-label text-label-sm text-light-on-surface-variant hover:text-deep-moss hover:underline" data-design-text-token="label-sm">
               <span class="material-symbols-outlined text-[16px]">arrow_back</span>
               <span>Back to Password Help</span>
             </a>
@@ -84,8 +83,43 @@
 
     
   </div>
+  </div>
+  <div id="progress" role="status">Loading…</div>
+  <div id="notice" hidden role="alert"></div>
+  <dialog id="modal"></dialog>
+  <script type="module" nonce="<?= $nonce ?>">
+<?php
+require __DIR__.'/../app/ui.php';
+require __DIR__.'/../app/auth-form.php';
+?>
+async function startPage() {
+  const { f, inputs } = prepareForm(currentPage);
+  inputs.forEach(
+    (n, i) =>
+    (n.oninput = () => {
+      if (n.value) inputs[i + 1]?.focus();
+    }),
+  );
+  inputs[0].onpaste = (e) => {
+    const v = e.clipboardData.getData('text').trim();
+    if (/^\d{6}$/.test(v)) {
+      e.preventDefault();
+      inputs.forEach((n, i) => (n.value = v[i]));
+    }
+  };
+  click($('#resendCodeBtn'), async () => {
+    await api('forgot', { identifier: ss.identifier });
+    notify('Code requested.');
+  });
+  submit(f, async () => {
+    await api('verify', { identifier: ss.identifier, code: inputs.map((n) => n.value).join('') });
+    ss.mode = 'reset';
+    ss.removeItem('identifier');
+    await render('01b');
+  });
+}
 
-  
-
-
-</body></html>
+run(() => render(currentPage, new URLSearchParams(location.search).get('tab')));
+  </script>
+</body>
+</html>

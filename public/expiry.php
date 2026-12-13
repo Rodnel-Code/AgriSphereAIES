@@ -1,22 +1,21 @@
-<!DOCTYPE html><html lang="en"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>· Quality, Batch &amp; Complaints</title>
-  
-  
-  
-  
-  
-  
-  <style>
-    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
-      display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
-    }
-    [hidden] { display: none !important; }
-  </style>
+<?php
+declare(strict_types=1);
+$page = '11';
+require __DIR__.'/../app/page.php';
+?>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgriSphere Integrated Enterprise System</title>
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/screens.css">
 </head>
 <body class="bg-limestone text-on-limestone font-body antialiased selection:bg-sprout-tint selection:text-on-sprout-tint">
-  <div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div id="root" data-screen="11" style="visibility:hidden">
+<div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone" data-stitch-vh="min-h-[1024px]===min-h-screen">
     <header class="sticky top-0 z-30 bg-limestone border-b border-light-outline-variant">
       <div class="px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
         <div class="flex items-center gap-gutter-md">
@@ -34,11 +33,7 @@
       <aside class="w-full md:w-64 shrink-0 bg-light-surface-container-low border-b md:border-b-0 md:border-r border-light-outline-variant flex flex-col justify-between">
         <div class="p-gutter-md flex flex-col gap-gutter-sm">
           <span class="px-gutter-sm font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">AIES Modules</span>
-          <nav class="flex flex-col gap-1">
-            <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-2 text-on-limestone hover:bg-light-surface-container-lowest rounded font-label text-label-lg"><span class="material-symbols-outlined text-[18px]">dashboard</span><span data-design-text-token="label-lg">Dashboard</span></a>
-            <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-2 text-on-limestone hover:bg-light-surface-container-lowest rounded font-label text-label-lg"><span class="material-symbols-outlined text-[18px]">local_shipping</span><span data-design-text-token="label-lg">Procurement (View)</span></a>
-            <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-2 bg-deep-moss text-on-deep-moss rounded font-label text-label-lg"><span class="material-symbols-outlined text-[18px]">verified</span><span data-design-text-token="label-lg">Quality &amp; Batches</span></a>
-          </nav>
+          <nav class="flex flex-col gap-1" data-link-class="flex items-center gap-gutter-sm px-gutter-md py-2 text-on-limestone hover:bg-light-surface-container-lowest rounded font-label text-label-lg"></nav>
         </div>
         <div class="p-gutter-md border-t border-light-outline-variant flex items-center justify-between">
           <span class="font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Session</span>
@@ -51,7 +46,7 @@
           <div class="max-w-[1060px] flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
               
-              <h1 class="font-display text-display-lg uppercase text-on-moss-olive" data-design-text-token="display-lg">Quality, Batch &amp; Complaints</h1>
+              <h1 class="font-display text-display-lg uppercase text-on-moss-olive" data-design-text-token="display-lg">Batch &amp; Expiry</h1>
             </div>
             <span class="px-3 py-1 rounded-full bg-light-error-container text-light-on-error-container font-mono text-mono-md" data-design-text-token="mono-md"></span>
           </div>
@@ -61,17 +56,19 @@
           <div class="max-w-[1060px] flex flex-col gap-gutter-lg">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
               <!-- Batch Table -->
-              <div class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-sm overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                  <thead>
-                    <tr class="border-b border-light-outline-variant bg-light-surface-container-low">
-                      <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Batch</th>
-                      <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Supplier &amp; Expiry</th>
-                      <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-light-outline-variant"></tbody>
-                </table>
+              <div class="table-results lg:col-span-7">
+                <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-sm overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="border-b border-light-outline-variant bg-light-surface-container-low">
+                        <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Batch</th>
+                        <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Supplier &amp; Expiry</th>
+                        <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-light-outline-variant"></tbody>
+                  </table>
+                </div>
               </div>
 
               <!-- Inspection Checklist -->
@@ -109,8 +106,37 @@
       <span id="scr08ToastText" data-design-text-token="label-lg"></span>
     </div>
   </div>
+  </div>
+  <div id="progress" role="status">Loading…</div>
+  <div id="notice" hidden role="alert"></div>
+  <dialog id="modal"></dialog>
+  <script type="module" nonce="<?= $nonce ?>">
+<?php
+require __DIR__.'/../app/ui.php';
+require __DIR__.'/../app/navigation.php';
+?>
+async function startPage() {
+  if (can('audit')) return summary();
+  await load('stock products');
+  const title = $('main h1');
+  if (title) title.textContent = 'Batch & Expiry';
+  const near = arr('stock').filter((x) => x.expiry_on).sort((a,b) => a.expiry_on.localeCompare(b.expiry_on));
+  table(0, near.map((x) => [
+    x.batch_no,
+    name('products', x.product_id),
+    x.expiry_on,
+    x.available + ' ' + (x.unit || ''),
+    badge(+x.expired ? 'Blocked' : x.quality_state),
+    +x.expired ? badge('Expired stock blocked') : btn('Issue earliest first', async () => {
+      ss.expiryProduct = String(x.product_id);
+      await render('04');
+    }),
+  ]));
+  const heads = all('main table thead th');
+  ['Batch','Product','Expiry','Available','Status','Action'].forEach((v,i)=>{if(heads[i]) heads[i].textContent=v;});
+}
 
-  
-
-
-</body></html>
+run(() => render(currentPage, new URLSearchParams(location.search).get('tab')));
+  </script>
+</body>
+</html>

@@ -1,22 +1,21 @@
-<!DOCTYPE html><html lang="en"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>· Procurement &amp; Receiving</title>
-  
-  
-  
-  
-  
-  
-  <style>
-    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
-      display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
-    }
-    [hidden] { display: none !important; }
-  </style>
+<?php
+declare(strict_types=1);
+$page = '07';
+require __DIR__.'/../app/page.php';
+?>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgriSphere Integrated Enterprise System</title>
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/screens.css">
 </head>
 <body class="bg-limestone text-on-limestone font-body antialiased selection:bg-sprout-tint selection:text-on-sprout-tint">
-  <div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div id="root" data-screen="07" style="visibility:hidden">
+<div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone" data-stitch-vh="min-h-[1024px]===min-h-screen">
     <header class="sticky top-0 z-30 bg-limestone border-b border-light-outline-variant">
       <div class="px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
         <div class="flex items-center gap-gutter-md">
@@ -34,11 +33,7 @@
       <aside class="w-full md:w-72 shrink-0 bg-light-surface-container-low border-b md:border-b-0 md:border-r border-light-outline-variant flex flex-col justify-between">
         <div class="p-gutter-md flex flex-col gap-gutter-sm">
           <span class="px-gutter-sm font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">AIES Modules</span>
-          <nav class="flex flex-col gap-1">
-            <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-2 text-on-limestone hover:bg-light-surface-container-lowest rounded font-label text-label-lg"><span class="material-symbols-outlined text-[18px]">dashboard</span><span data-design-text-token="label-lg">Dashboard</span></a>
-            <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-2 text-on-limestone hover:bg-light-surface-container-lowest rounded font-label text-label-lg"><span class="material-symbols-outlined text-[18px]">inventory_2</span><span data-design-text-token="label-lg">Order &amp; Inventory (View)</span></a>
-            <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-2 bg-deep-moss text-on-deep-moss rounded font-label text-label-lg"><span class="material-symbols-outlined text-[18px]">local_shipping</span><span data-design-text-token="label-lg">Procurement &amp; Receiving</span></a>
-          </nav>
+          <nav class="flex flex-col gap-1" data-link-class="flex items-center gap-gutter-sm px-gutter-md py-2 text-on-limestone hover:bg-light-surface-container-lowest rounded font-label text-label-lg"></nav>
         </div>
         <div class="p-gutter-md border-t border-light-outline-variant flex items-center justify-between">
           <span class="font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Session</span>
@@ -62,7 +57,7 @@
             <!-- Low Stock & Purchase Order Form + Receive Delivery Form -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-start">
               <!-- Purchase Order Form -->
-              <form id="poForm" class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
+              <form action="procurement.php" method="post" id="poForm" class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
                 <h2 class="font-headline text-headline-md uppercase text-on-limestone border-b border-light-outline-variant pb-gutter-sm" data-design-text-token="headline-md">Create Purchase Order</h2>
                 <div class="flex flex-col gap-gutter-xs">
                   <label class="font-label text-label-sm">Supplier *</label>
@@ -82,7 +77,7 @@
               </form>
 
               <!-- Receive Delivery Form -->
-              <form id="recvForm" class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
+              <form action="procurement.php" method="post" id="recvForm" class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
                 <h2 class="font-headline text-headline-md uppercase text-on-limestone border-b border-light-outline-variant pb-gutter-sm" data-design-text-token="headline-md">Receive Delivery</h2>
                 <div class="grid grid-cols-2 gap-gutter-sm">
                   <div class="flex flex-col gap-gutter-xs">
@@ -136,8 +131,121 @@
       <span id="scr07ToastText" data-design-text-token="label-lg"></span>
     </div>
   </div>
+  </div>
+  <div id="progress" role="status">Loading…</div>
+  <div id="notice" hidden role="alert"></div>
+  <dialog id="modal"></dialog>
+  <script type="module" nonce="<?= $nonce ?>">
+<?php
+require __DIR__.'/../app/ui.php';
+require __DIR__.'/../app/navigation.php';
+?>
+async function startPage() {
+  if (can('audit')) return summary();
+  await load('suppliers purchase_orders purchase_lines products');
+  if (!can('inspect')) await load('purchase_requests');
+  const po = $('#poForm'),
+    recv = $('#recvForm');
+  let selected = [];
+  if (can('buy')) {
+    const [supplier, q, date] = formFields('#poForm');
+    options(supplier, active('suppliers'), 'Supplier');
+    const group = el('label', 'Product', 'extra');
+    po.insertBefore(group, supplier.parentElement);
+    const p = pick(group, active('products'), 'Product');
+    p.required = true;
+    p.onchange = () => {
+      const unit = find('products', p.value).unit;
+      q.parentElement.querySelector('label').textContent =
+        'Quantity ' + (unit ? '(' + unit + ') ' : '') + '*';
+    };
+    p.onchange();
+    q.step = '.001';
+    q.min = '.001';
+    submit(po, () =>
+      save('purchase', {
+        supplier_id: +supplier.value,
+        expected_on: date.value,
+        product_id: +p.value,
+        qty: q.value,
+        request_ids: selected,
+      }),
+    );
+    const open = arr('purchase_requests').filter((x) => x.state === 'open');
+    const checks = open.map((x) => {
+      const n = el('input');
+      n.type = 'checkbox';
+      n.onchange = () => {
+        const rows = open.filter((_, i) => checks[i].checked);
+        if (new Set(rows.map((x) => x.product_id)).size > 1) {
+          n.checked = false;
+          return notify('Choose one product per order.', true);
+        }
+        selected = rows.map((x) => x.id);
+        p.disabled = q.disabled = !!selected.length;
+        if (rows.length) {
+          p.value = x.product_id;
+          q.value = rows.reduce((t, x) => t + Number(x.qty), 0);
+          p.onchange();
+        }
+      };
+      return n;
+    });
+    if (open.length) group.append(...open.map((x, i) => line(checks[i], x.code + ' · ' + x.qty)));
+    po.append(
+      btn('Reorder policy', () =>
+        edit(
+          'Stock policy',
+          { product_id: active('products'), reorder_point: 'qty', target_qty: 'qty' },
+          (d) => save('stock_policies', d),
+        ),
+      ),
+    );
+  } else po.remove();
+  if (can('warehouse')) {
+    const [sel, batch, q, expiry, loc] = formFields('#recvForm');
+    options(
+      sel,
+      arr('purchase_lines')
+        .filter((x) => +x.received < +x.qty)
+        .map((x) => [x.id, name('purchase_orders', x.po_id) + ' · ' + x.product]),
+      'Open purchase order',
+    );
+    options(loc, arr('branches'), 'Location', me.scope_branch);
+    loc.disabled = true;
+    q.step = '.001';
+    q.min = '.001';
+    submit(recv, () =>
+      save('receive', {
+        po_line_id: +sel.value,
+        batch_no: batch.value,
+        qty: q.value,
+        expiry_on: expiry.value || null,
+      }),
+    );
+  } else recv.remove();
+  table(0, [
+    ...arr('purchase_orders').map((x) => [
+      x.code,
+      x.supplier +
+      ' · ' +
+      arr('purchase_lines')
+        .filter((l) => l.po_id === x.id)
+        .map((l) => l.product + ' ' + l.received + '/' + l.qty)
+        .join(),
+      x.expected_on,
+      badge(x.state),
+    ]),
+    ...arr('purchase_requests').map((x) => [
+      x.code,
+      name('products', x.product_id) + ' × ' + x.qty,
+      '—',
+      badge(x.state),
+    ]),
+  ]);
+}
 
-  
-
-
-</body></html>
+run(() => render(currentPage, new URLSearchParams(location.search).get('tab')));
+  </script>
+</body>
+</html>

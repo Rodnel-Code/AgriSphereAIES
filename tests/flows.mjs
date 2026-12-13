@@ -1,6 +1,6 @@
 // Only run against a fresh, disposable local installation with bin/admin.php completed.
 import assert from 'node:assert/strict';
-const url='http://127.0.0.1:18491/index.php?r=';
+const url='http://127.0.0.1:18491/api.php?r=';
 const password=process.env.AIES_ADMIN_PASSWORD;
 assert(password && process.env.AIES_DB==='aies_test');
 let count=0;

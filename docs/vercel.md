@@ -1,6 +1,6 @@
 # Deploy AgriSphere on Vercel
 
-The repository uses the [Vercel Container preset](https://vercel.com/changelog/deploy-a-container-from-a-plain-dockerfile) with [FrankenPHP](https://vercel.com/kb/guide/deploy-php-on-vercel-with-docker). Vercel builds the root Dockerfile. Caddy serves the app from /app/public. PHP handles /index.php and the protected maintenance route. Static files stay under /assets. XAMPP still uses public/index.php directly.
+The repository uses the [Vercel Container preset](https://vercel.com/changelog/deploy-a-container-from-a-plain-dockerfile) with [FrankenPHP](https://vercel.com/kb/guide/deploy-php-on-vercel-with-docker). Vercel builds the root Dockerfile. Caddy serves the app from /app/public. PHP handles the pages, /api.php and the protected maintenance route. Static files stay under /assets. XAMPP still uses public/index.php directly.
 
 ## 1. Prepare MySQL
 
@@ -12,7 +12,7 @@ Use a runtime database account limited to the application database. See the [ins
 
 ## 2. Import the GitHub repository
 
-Commit and push the reviewed project files, including public/assets/images/image.png, composer.lock, the deployment files and all templates. Check that local secrets are excluded. In Vercel, select **Add New > Project**, import the repository and leave the root at the repository root. Use **Container** and leave build, install and output overrides unset. For an existing project, change the framework preset to Container.
+Commit and push the reviewed project files, including public/assets/images/image.png, composer.lock, the deployment files and all PHP pages. Check that local secrets are excluded. In Vercel, select **Add New > Project**, import the repository and leave the root at the repository root. Use **Container** and leave build, install and output overrides unset. For an existing project, change the framework preset to Container.
 
 ## 3. Set environment variables before deploying
 
@@ -36,7 +36,7 @@ The container sets AIES_SECURE=1 and AIES_SAMPLE_DATA=0. Existing records are pr
 ## 4. Verify the release
 
 1. Click **Deploy**. Check the build log for "Runtime requirements satisfied." The GitHub Actions workflow **Check AgriSphere container** also builds and checks the image on pull requests or manual dispatch without production credentials.
-2. Open the project URL and confirm the login form and illustration load. Open /index.php?r=options to confirm that the PHP service can read branch and role data. A working login page alone does not confirm database access.
+2. Open the project URL and confirm the login form and illustration load. Open /api.php?r=options to confirm that the PHP service can read branch and role data. A working login page alone does not confirm database access.
 3. Sign in, refresh, check the dashboard and inventory, then sign out. Verify email delivery with a designated test account if enabled.
 4. Check the [Vercel cron logs](https://vercel.com/docs/cron-jobs/manage-cron-jobs) after the first scheduled run. The daily target is 17:00 UTC, or 01:00 Singapore time the following day. The endpoint rejects requests without a matching CRON_SECRET. Avoid running a second daily scheduler against the same database.
 

@@ -5,8 +5,8 @@ const base='http://127.0.0.1:18491/';
 const password=process.env.AIES_ADMIN_PASSWORD;
 assert(password && process.env.AIES_DB==='aies_test');
 const roles={
- admin:'10040506070809',management:'04050607080910',warehouse:'040708',supervisor:'040708',
- sales:'04',procurement:'0407',quality:'0708',csr:'040508',technician:'0506',hr:'06',
+ admin:'1004050607081109',management:'0405060708091011',warehouse:'04070811',supervisor:'04070811',
+ sales:'04',procurement:'0407',quality:'070811',csr:'040508',technician:'0506',hr:'06',
  manager:'04050609',maintenance:'09'
 };
 (async()=>{
@@ -17,10 +17,13 @@ const roles={
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   const wait=()=>p.locator('#progress[hidden]').waitFor({state:'attached'});
-  const click=async selector=>{await p.locator(selector).click();await wait()};
+  const click=async selector=>{await p.locator(selector).click();
+    if(selector==='#loginSubmitBtn') await p.waitForURL('**/dashboard.php*');
+    if(selector.includes('Log out')) await p.waitForURL('**/login.php');
+    await wait()};
   await p.goto(base);await wait();
-  for(const view of ['01b','01f','03_admin','04','05','06','07','08','09','10']){
-   assert.equal((await p.request.get(base+'index.php?view='+view)).status(),401);
+  for(const view of ['change-password','recovery-codes','dashboard','orders','repairs','scheduling','procurement','quality','maintenance','admin','expiry']){
+   assert.equal((await p.request.get(base+view+'.php')).status(),401);
   }
   await click('#registerLink');await click('#backToLoginLink');
   await click('#forgotLink');await click('#useRecoveryLink');await click('#backHelpLink');
@@ -47,7 +50,7 @@ const roles={
     await click('aside nav a >> nth=0');
     assert.equal(await p.locator('#root').getAttribute('data-screen'),'03');
    }
-   if(role==='sales')assert.equal((await p.request.get(base+'index.php?view=10')).status(),403);
+   if(role==='sales')assert.equal((await p.request.get(base+'admin.php')).status(),403);
    await click('.account');await click('dialog button:has-text("Log out")');
    assert.equal(await p.locator('#loginForm').count(),1);
    console.log(role,expected.length,'links and',cards,'cards passed');

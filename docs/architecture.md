@@ -1,16 +1,23 @@
 # AIES | Project Folder Architecture
 
-AgriSphere2 is a modular PHP 8.2 + MySQL application with a single HTTP entry point (`public/index.php`), Stitch HTML templates (`resources/stitch/`), compiled Tailwind CSS (`public/assets/theme.css`), and a vanilla ES module frontend (`public/assets/app.js`).
+AgriSphere2 uses PHP 8.2, MySQL and separate PHP pages. Each page includes shared PHP setup, its HTML and its own JavaScript module. Stylesheets stay in public/assets.
 
 ```text
 AgriSphere2/
 ├── public/                          Apache document root
-│   ├── index.php                    Single HTTP entry point & JSON API router
+│   ├── index.php                    Default login entry
+│   ├── api.php                      JSON requests
+│   ├── dashboard.php                Dashboard for the current role
+│   ├── login.php, register.php, …    HTML and scripts for each page
 │   ├── .htaccess                    Apache rewrite / security rules
-│   └── assets/                      Built CSS (theme.css, app.css), app.js & local fonts
+│   └── assets/                      CSS, local fonts and images
 ├── config/
 │   └── database.php                 MySQL connection & private secret loader
 ├── app/
+│   ├── page.php                     Page map and access checks
+│   ├── ui.php                       Shared browser helpers
+│   ├── navigation.php               Menu, tabs and summaries
+│   ├── auth-form.php                Shared form controls
 │   ├── SqlStore.php                 MySQL prepared queries and bulk inserts
 │   ├── core.php                     Validation, permissions, audit & alert helpers
 │   ├── auth.php                     Identity, sessions, registration & recovery
@@ -19,9 +26,7 @@ AgriSphere2/
 │   ├── operations.php               Orders, FEFO stock, transfers & procurement
 │   └── service.php                  Repairs, dispatch, scheduling, quality, assets & seeding
 ├── resources/
-│   ├── home.html                    SPA shell
-│   ├── tailwind.cjs                 Tailwind configuration
-│   └── stitch/                      26 Stitch HTML screen templates (01–10)
+│   └── tailwind.cjs                 Tailwind configuration
 ├── database/
 │   └── columns.json                 Allowed SQL identifiers
 ├── database.sql                     Schema, constraints, triggers and grants
