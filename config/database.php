@@ -35,3 +35,18 @@ function connect(bool $selectDatabase = true): PDO {
     $pdo->exec("SET time_zone = '+00:00'");
     return $pdo;
 }
+
+// Command-line tasks share one fallback. Browser requests handle errors separately.
+if (PHP_SAPI === 'cli') {
+    set_exception_handler(function (Throwable $error): void {
+        global $db;
+        if (isset($db) && $db->inTransaction()) $db->rollBack();
+        $message = match (true) {
+            $error instanceof PDOException => 'Database operation failed. Check the server, database settings and schema.',
+            $error instanceof RuntimeException => $error->getMessage(),
+            default => 'Command failed. Check the input and runtime requirements.'
+        };
+        fwrite(STDERR, basename($_SERVER['SCRIPT_NAME']).": $message\n");
+        exit(1);
+    });
+}

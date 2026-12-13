@@ -24,7 +24,7 @@ require __DIR__.'/../app/page.php';
             <span class="material-symbols-outlined text-[18px]">eco</span>
           </span>
           <div class="flex items-baseline gap-gutter-sm">
-            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">AgriSphere AIES</span>
+            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">  </span>
             
           </div>
         </div>
@@ -205,10 +205,11 @@ async function startPage() {
     sales = can('sales'),
     service = can('service');
   tabs(warehouse || can('manage overview') ? ['orders', 'transfers'] : ['orders']);
-  await load('products stock');
-  if (!can('buy')) await load('sales_orders sales_lines customers');
-  if (service || sales || can('overview')) await load('sold_units');
-  if (warehouse || can('manage overview')) await load('transfers');
+  const needed = ['products', 'stock'];
+  if (!can('buy')) needed.push('sales_orders', 'sales_lines', 'customers');
+  if (service || sales || can('overview')) needed.push('sold_units');
+  if (warehouse || can('manage overview')) needed.push('transfers');
+  await load(needed.join(' '));
   const f = $('#orderForm'),
     [customer, product, qty, loc, note] = formFields('#orderForm');
   const cust = convert(customer, active('customers'), 'Select customer');
@@ -237,7 +238,15 @@ async function startPage() {
       cols[i].lastElementChild.textContent = String(Number(total.toFixed(3)));
     });
   }
-  product.selectedIndex = product.options.length > 1 ? 1 : 0;
+  // Use the product chosen on Batch & Expiry only if it is still active.
+  const selected = ss.expiryProduct;
+  ss.removeItem('expiryProduct');
+  if (selected && active('products').some((item) => String(item.id) === selected)) {
+    product.value = selected;
+  } else {
+    product.selectedIndex = product.options.length > 1 ? 1 : 0;
+    if (selected) notify('The selected product is no longer available.', true);
+  }
   product.onchange = stock;
   stock();
   qty.step = '.001';

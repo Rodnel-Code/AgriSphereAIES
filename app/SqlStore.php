@@ -59,6 +59,15 @@ function jsonColumn(string $table): ?string {
     };
 }
 
+function countRows(string $table, array $filter = []): int {
+    global $db;
+    $params = [];
+    $where = sqlConditions($table, $filter, $params);
+    $stmt = $db->prepare('SELECT COUNT(*) FROM '.identifier($table).' WHERE '.$where);
+    $stmt->execute($params);
+    return (int)$stmt->fetchColumn();
+}
+
 function many(string $table, array $filter = [], array $options = []): array {
     global $db;
     $name = identifier($table);

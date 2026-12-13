@@ -25,7 +25,7 @@ require __DIR__.'/../app/page.php';
               class="material-symbols-outlined text-[18px]">eco</span></span>
           <div class="flex items-baseline gap-gutter-sm">
             <span class="font-headline text-headline-md tracking-tight text-deep-moss"
-              data-design-text-token="headline-md">AgriSphere AIES</span>
+              data-design-text-token="headline-md">  </span>
 
           </div>
         </div>

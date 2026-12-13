@@ -21,7 +21,7 @@ require __DIR__.'/../app/page.php';
         <div class="flex items-center gap-gutter-md">
           <span class="w-7 h-7 bg-moss-olive text-on-moss-olive rounded flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">eco</span></span>
           <div class="flex items-baseline gap-gutter-sm">
-            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">AgriSphere AIES</span>
+            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">  </span>
             
           </div>
         </div>
@@ -267,11 +267,12 @@ async function startPage() {
     manage = can('manage');
   tabs(field ? ['visits'] : hr ? ['hr', 'assignment'] : ['assignment']);
   text('#tabAssignment th:last-child', 'Schedule');
-  await load('visits');
+  const needed = ['visits'];
+  if (!field) needed.push('technicians', 'skills', 'attendance', 'technician_skills', 'leave_periods', 'technician_shifts');
+  if (!field && !hr) needed.push('tickets', 'assets');
+  await load(needed.join(' '));
   const v = arr('visits');
   if (!field) {
-    await load('technicians skills attendance technician_skills leave_periods technician_shifts');
-    if (!hr) await load('tickets assets');
     schedulingQueue($('#scheduleQueue'), hr, manage, v);
     table(
       0,

@@ -85,25 +85,33 @@ const line = (...items) => {
   return d;
 };
 async function api(r, data, id, method = data ? 'POST' : 'GET') {
-  const res = await fetch(
-    'api.php?r=' +
-    r +
+  const url = 'api.php?r=' + r +
     (id ? '&id=' + id : '') +
-    (branch && me ? '&branch=' + encodeURIComponent(branch) : ''),
-    {
+    (branch && me ? '&branch=' + encodeURIComponent(branch) : '');
+  let res;
+  try {
+    res = await fetch(url, {
       method,
       headers: { 'X-AIES': '1', 'Content-Type': 'application/json' },
       body: data ? JSON.stringify(data) : undefined,
-    },
-  );
-  const out = await res.json();
+    });
+  } catch {
+    throw Error('Unable to reach the server. Check your connection and try again.');
+  }
+  const out = await res.json().catch(() => null);
+  if (!out || typeof out !== 'object' || (res.ok && !('data' in out)))
+    throw Error('Unexpected server response. Please try again.');
+  if (res.status === 503) throw Error('Database unavailable. Please try again shortly.');
+  if (res.status >= 500) throw Error('The server could not complete your request. Please try again.');
   if (!res.ok) {
     if (res.status === 401 && me) {
       me = null;
       modal.close();
       await render('01');
     }
-    throw Error(out.error || out.data?.error || 'Request failed');
+    const error = Error(out.error || out.data?.error || 'Request failed');
+    error.status = res.status;
+    throw error;
   }
   return out.data;
 }
@@ -112,9 +120,11 @@ async function load(names) {
   if (!keys.length) return;
   const first = await api('bundle&keys=' + keys.join(','));
   for (const key of keys) {
-    let result = first[key];
-    while (result.length && result.length % 100 === 0) {
+    const result = first[key];
+    if (result == null) throw Error('Some records could not be loaded. Please retry.');
+    while (Array.isArray(result) && result.length && result.length % 100 === 0) {
       const page = await api(key + '&offset=' + result.length);
+      if (!Array.isArray(page)) throw Error('Unable to load the next page of records.');
       result.push(...page);
       if (page.length < 100) break;
     }
@@ -283,7 +293,7 @@ async function save(r, data = {}, id, method = 'POST') {
 
 const pages = <?= json_encode($pages, JSON_THROW_ON_ERROR) ?>;
 const currentPage = '<?= $page ?>';
-const original = root.cloneNode(true);
+let original;
 
 // Navigate to a PHP page, or rebuild this page after a save.
 async function render(k, target) {
@@ -299,8 +309,10 @@ async function render(k, target) {
   cache = {};
   clearInterval(timer);
   modal.close();
+  root.classList.remove('page-ready');
+  if (original) root.replaceChildren(...original.cloneNode(true).children);
+  else original = root.cloneNode(true);
   root.style.visibility = 'hidden';
-  root.replaceChildren(...original.cloneNode(true).children);
   try {
     if (k >= '03') {
       const data = await api('bundle&keys=branches,dashboard');
@@ -325,6 +337,7 @@ async function render(k, target) {
     throw e;
   } finally {
     root.style.visibility = '';
+    root.classList.add('page-ready');
     window.scrollTo(0, 0);
   }
 }

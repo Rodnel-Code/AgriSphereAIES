@@ -21,7 +21,7 @@ require __DIR__.'/../app/page.php';
         <div class="flex items-center gap-gutter-md">
           <span class="w-7 h-7 bg-moss-olive text-on-moss-olive rounded flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">eco</span></span>
           <div class="flex items-baseline gap-gutter-sm">
-            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">AgriSphere AIES</span>
+            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">  </span>
             
           </div>
         </div>
@@ -117,11 +117,13 @@ require __DIR__.'/../app/navigation.php';
 ?>
 async function startPage() {
   if (can('audit')) return summary();
-  await load('stock suppliers');
   const inspect = can('inspect'),
     service = can('service');
-  if (!service) await load('receipts supplier_returns');
-  if (!can('warehouse')) await load('complaints nonconformances');
+  const needed = ['stock', 'suppliers'];
+  if (!service) needed.push('receipts', 'supplier_returns');
+  if (!can('warehouse')) needed.push('complaints', 'nonconformances');
+  if (service) needed.push('customers');
+  await load(needed.join(' '));
   const [check, log] = all('main h2');
   text(
     'main section:first-child>div>span',
@@ -185,7 +187,6 @@ async function startPage() {
         )));
   } else {
     if (service) {
-      await load('customers');
       body.append(
         btn('New complaint', () =>
           edit(

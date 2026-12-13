@@ -80,6 +80,8 @@ await sales('stock&branch='+branch,undefined,403);
 await sales('users',undefined,403);
 await admin('customers&id='+customer_id,{name:'Edited'},200,'PATCH');
 assert.equal((await admin('customers&id='+customer_id)).name,'Edited');
+// The newer product is listed first. Expiry must select Machine instead.
+await admin('products',{name:'Another machine',sku:'M2',unit:'each',category:'equipment',expiry_tracked:false,serialized:false,warranty_months:0});
 const order=await sales('order',{product_id,customer_id,qty:2});
 const po=await procurement('purchase',{supplier_id,expected_on:'2099-03-01',request_ids:[order.request_id]});
 const receipt={po_line_id:po.po_line_id,qty:2,batch_no:'B1',expiry_on:'2099-05-12'};

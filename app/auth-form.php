@@ -1,4 +1,19 @@
+// Only account screens use the dotted background.
+function setupAccountGrid(stage) {
+  stage.classList.add('auth-grid');
+  const motion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  const clear = () => stage.classList.remove('grid-hover');
+  stage.onpointermove = (event) => {
+    if (!motion.matches || event.pointerType !== 'mouse' || event.target !== stage) return clear();
+    stage.style.setProperty('--dot-x', event.offsetX + 'px');
+    stage.style.setProperty('--dot-y', event.offsetY + 'px');
+    stage.classList.add('grid-hover');
+  };
+  stage.onpointerleave = clear;
+}
+
 function prepareForm(k) {
+  setupAccountGrid($('main', root));
   const f = $('form'),
     inputs = all('input,select', root);
   for (const n of inputs) n.required = n.id !== 'ehRegEmail' && n.id !== 'trustedTerminalCheck';

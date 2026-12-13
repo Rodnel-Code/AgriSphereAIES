@@ -17,7 +17,7 @@ $env:AIES_SECURE='0'
 ```
 
 - [ ] Run `php bin/migrate.php` once, then `php bin/check.php` and confirm 52 verified tables. Run `php bin/admin.php` once. Confirm that port 18491 is free. Start `php -S 127.0.0.1:18491 -t public` in the first shell.
-- [ ] In the second shell run `node tests/flows.mjs` **once per fresh installation**. It creates and changes records. Expect 185 HTTP checks. Run `npm install --no-save --package-lock=false playwright`, then `node tests/navigation.cjs` using the same fixtures. The browser runner expects Chrome. Run `php bin/scheduled.php` twice and check for duplicate notifications and work orders.
+- [ ] In the second shell run `node tests/flows.mjs` **once per fresh installation**. It creates and changes records. Expect 193 HTTP checks. For browser tests in PowerShell run `npm.cmd install --prefix "$env:TEMP\aies-page-check" --no-save --package-lock=false playwright@1.66.0`, then set `$env:NODE_PATH="$env:TEMP\aies-page-check\node_modules"` and run `node tests/navigation.cjs` using the same fixtures. The browser runner expects Chrome. Run `php bin/scheduled.php` twice and check for duplicate notifications and work orders.
 - [ ] For manual checks open http://127.0.0.1:18491/. Use separate browser profiles per role. The fixture usernames are admin and staff_ followed by the role code from tests/navigation.cjs. Sales has an extra x appended to its test password after recovery. Use new unique records for repeat testing.
 
 ## 2. Identity and navigation

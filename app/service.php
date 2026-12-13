@@ -469,23 +469,6 @@ function ensureCaseStudySeeded(int $u): void {
         ];
         addMany('stock_balances',$heldBalances);
     }
-    if(!one('receipts',['code'=>'RCV-QH-SMP-001'])){
-        $heldBatchIds=addMany('batches',array_map(fn($i)=>[
-            'batch_no'=>sprintf('QH-SMP-%03d',$i),'product_id'=>$productIds[7],
-            'supplier_id'=>$supplierIds[0],'expiry_on'=>null
-        ],range(1,4)));
-        $heldReceipts=[];
-        foreach($heldBatchIds as $i=>$batchId) $heldReceipts[]=[
-            'code'=>sprintf('RCV-QH-SMP-%03d',$i+1),'po_line_id'=>$poLineId??one('purchase_lines',['product_id'=>$productIds[7]])['id'],
-            'batch_id'=>$batchId,'branch_id'=>$branchIds[$i%count($branchIds)],'qty'=>'1.000',
-            'received_by'=>$u,'quality_state'=>'hold'
-        ];
-        $heldReceiptIds=addMany('receipts',$heldReceipts);$heldBalances=[];
-        foreach($heldReceiptIds as $i=>$receiptId) $heldBalances[]=[
-            'receipt_id'=>$receiptId,'branch_id'=>$branchIds[$i%count($branchIds)],'on_hand'=>'0.000','reserved'=>'0.000'
-        ];
-        addMany('stock_balances',$heldBalances);
-    }
 
     // 1. Order & Inventory: 780 monthly orders (96 pending), 35 transfers awaiting confirmation
     if(!one('sales_orders')){

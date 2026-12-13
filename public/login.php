@@ -19,18 +19,7 @@ require __DIR__.'/../app/page.php';
 <div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone"
     data-stitch-vh="min-h-[1024px]===min-h-screen">
 
-    <!-- Top Editorial Band -->
-    <header class="bg-moss-olive text-on-moss-olive border-b border-light-outline-variant">
-      <div class="max-w-[1280px] mx-auto px-page-margin h-16 flex items-center justify-center  gap-gutter-lg">
-        <div class="flex items-center gap-gutter-sm">
-          <span class="w-7 h-7 bg-sprout-tint text-on-sprout-tint rounded flex items-center justify-center">
-            <span class="material-symbols-outlined text-[18px]">eco</span>
-          </span>
-          <span class="font-headline text-headline-md tracking-tight text-on-moss-olive"
-            data-design-text-token="headline-md">AgriSphere AIES</span>
-        </div>
-      </div>
-    </header>
+    <?php require __DIR__.'/../app/account-header.php'; ?>
 
     <!-- Main Split Editorial Login Stage -->
     <main class="flex-1 flex flex-col items-center justify-center px-page-margin py-section">
@@ -74,7 +63,7 @@ require __DIR__.'/../app/page.php';
                   <div class="flex items-center justify-between gap-gutter-sm">
                     <label for="usernameInput" class="font-label text-label-lg text-on-limestone"
                       data-design-text-token="label-lg">
-                      Username or gmail <span class="text-light-error" aria-hidden="true">*</span>
+                      Username or email <span class="text-light-error" aria-hidden="true">*</span>
                     </label>
                   </div>
                   <div class="relative">
@@ -85,7 +74,7 @@ require __DIR__.'/../app/page.php';
                       class="w-full pl-10 pr-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-on-limestone placeholder:text-light-on-surface-variant focus:border-deep-moss focus:ring-0 transition-colors duration-[120ms] ease-out">
                   </div>
                   <span id="usernameError" hidden class="font-body text-body-sm text-light-error"
-                    data-design-text-token="body-sm">Enter your username or Gmail.</span>
+                    data-design-text-token="body-sm">Enter your username or email.</span>
                 </div>
 
                 <div class="flex flex-col gap-gutter-xs">
@@ -252,7 +241,13 @@ function bindLogin(form) {
 }
 async function startPage() {
   const { f } = prepareForm(currentPage);
-  const session = await api('session').catch(() => null);
+  let session;
+  try {
+    session = await api('session');
+  } catch (error) {
+    // A visitor without an active session can sign in normally.
+    if (error.status !== 401) throw error;
+  }
   if (session?.scope === 'full') return signedIn();
   if (session) {
     ss.mode = session.scope;

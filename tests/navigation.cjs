@@ -34,6 +34,15 @@ const roles={
    await click('#loginSubmitBtn');
    const expected=codes.match(/../g);
    assert.equal(await p.locator('aside nav a').count(),expected.length+1,role);
+   if(role==='warehouse'){
+     await p.goto(base+'expiry.php'); await wait();
+     assert.equal(await p.locator('main th').count(),6);
+     assert.equal(await p.locator('#passBatchBtn').count(),0);
+     await click('button:has-text("Issue earliest first") >> nth=0');
+     assert.equal(await p.locator('#ordProduct option:checked').textContent(),'Machine');
+     assert.equal(await p.evaluate(()=>sessionStorage.getItem('expiryProduct')),null);
+     await click('aside nav a >> nth=0');
+   }
    const cards=await p.locator('article').count();
    for(let i=0;i<cards;i++){
     const card=p.locator('article').nth(i);

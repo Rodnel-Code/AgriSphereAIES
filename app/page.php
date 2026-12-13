@@ -64,5 +64,7 @@ try {
     $status = $error instanceof ApiError ? $error->getCode() : 500;
     http_response_code($status);
     if ($status === 401) exit('<a href="login.php">Sign in again</a>');
-    exit('Page unavailable');
+    if ($status === 403) exit('Page unavailable. <a href="login.php">Return to your account</a>');
+    error_log('Page load failed: '.get_class($error).' at '.basename($error->getFile()).':'.$error->getLine());
+    exit('Unable to load this page. Please refresh or <a href="login.php">return to sign in</a>.');
 }

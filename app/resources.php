@@ -27,10 +27,10 @@ function readResource(string $name,int $id): mixed {
             if(in_array($tk['state'],['pending','ready','assigned','in_repair','awaiting_parts'],true)) $unresolved++;
             if($tk['state']==='awaiting_parts') $awaiting++;
         }
-        $flaggedConflicts=count(many('visits',['conflict_flagged'=>1,'state'=>['IN'=>['assigned','started']]],['projection'=>['id'=>1]]));
-        $preventedAudits=count(many('audit_events',['action_code'=>'TECH_CONFLICT_PREVENTED'],['projection'=>['id'=>1]]));
+        $flaggedConflicts=countRows('visits',['conflict_flagged'=>1,'state'=>['IN'=>['assigned','started']]]);
+        $preventedAudits=countRows('audit_events',['action_code'=>'TECH_CONFLICT_PREVENTED']);
         $conflicts=$flaggedConflicts+$preventedAudits;
-        $overdue=count(many('assets',($allBranches?[]:['branch_id'=>$b])+['active'=>1,'next_due_on'=>['<'=>today()]],['projection'=>['id'=>1]]));
+        $overdue=countRows('assets',($allBranches?[]:['branch_id'=>$b])+['active'=>1,'next_due_on'=>['<'=>today()]]);
         $branchMap=[];
         foreach(many('branches') as $br) $branchMap[$br['id']]=$br['name'];
         $empMap=[];
@@ -244,9 +244,9 @@ function dashboard(): array {
     $scope=can('overview')&&!isset($_GET['branch'])?[]:['branch_id'=>$b];
     $data=['unread'=>count(many('notifications',['user_id'=>uid(),'read_at'=>null],['projection'=>['id'=>1]]))];
     $data['has_sample_data']=$seeded;
-    $data['roles_count']=count(many('roles',[],['projection'=>['id'=>1]]));
-    if(can('sales warehouse manage overview')) $data['orders']=count(many('sales_orders',$scope+['state'=>['NOT IN'=>['cancelled','delivered']]]));
-    if(can('warehouse overview')) $data['transfers']=count(many('transfers',($scope?['destination_id'=>$b]:[])+['state'=>['IN'=>['in_transit','dispatched']]]));
+    $data['roles_count']=countRows('roles',[]);
+    if(can('sales warehouse manage overview')) $data['orders']=countRows('sales_orders',$scope+['state'=>['NOT IN'=>['cancelled','delivered']]]);
+    if(can('warehouse overview')) $data['transfers']=countRows('transfers',($scope?['destination_id'=>$b]:[])+['state'=>['IN'=>['in_transit','dispatched']]]);
     $stock=[];$near=[];
     if(can('stock inspect overview')){
         foreach(stockRows($scope?$b:null) as $s){
@@ -259,53 +259,53 @@ function dashboard(): array {
         if(can('stock overview')) $data['stock']=array_values($stock);
     }
     if(can('warehouse inspect overview')){
-        $data['held']=count(many('receipts',$scope+['quality_state'=>'hold']));
-        $data['rejected']=count(many('receipts',$scope+['quality_state'=>'rejected']));
+        $data['held']=countRows('receipts',$scope+['quality_state'=>'hold']);
+        $data['rejected']=countRows('receipts',$scope+['quality_state'=>'rejected']);
         $data['near_expiry']=count($near);
     }
-    if(can('buy warehouse inspect overview')) $data['purchase_orders']=count(many('purchase_orders',$scope+['state'=>['<>'=>'received']]));
+    if(can('buy warehouse inspect overview')) $data['purchase_orders']=countRows('purchase_orders',$scope+['state'=>['<>'=>'received']]);
     if(can('buy overview')){
-        $data['requests']=count(many('purchase_requests',$scope+['state'=>'open']));
+        $data['requests']=countRows('purchase_requests',$scope+['state'=>'open']);
         $data['shortages']=0;
         foreach(many('stock_policies',$scope) as $p) if(($stock[$p['branch_id'].'-'.$p['product_id']]['available']??0)<=$p['reorder_point']) $data['shortages']++;
     }
     if(can('service overview')){
-        $data['tickets_total']=count(many('tickets',$scope));
-        $data['repairs']=count(many('tickets',$scope+['state'=>['NOT IN'=>['completed','closed']]]));
-        $data['complaints']=count(many('complaints',$scope+['state'=>'open']));
-        $data['recent_sales']=count(many('sales_orders',$scope+['created_at'=>['>='=>gmdate('Y-m-d H:i:s',time()-2592000)]]));
+        $data['tickets_total']=countRows('tickets',$scope);
+        $data['repairs']=countRows('tickets',$scope+['state'=>['NOT IN'=>['completed','closed']]]);
+        $data['complaints']=countRows('complaints',$scope+['state'=>'open']);
+        $data['recent_sales']=countRows('sales_orders',$scope+['created_at'=>['>='=>gmdate('Y-m-d H:i:s',time()-2592000)]]);
     }
     if(can('manage overview')){
-        $data['exceptions']=count(many('tickets',$scope+['state'=>'pending']));
-        $data['unassigned']=count(many('tickets',$scope+['state'=>'ready']));
-        $data['conflicts']=count(many('visits',['conflict_flagged'=>1,'state'=>['IN'=>['assigned','started']]]));
+        $data['exceptions']=countRows('tickets',$scope+['state'=>'pending']);
+        $data['unassigned']=countRows('tickets',$scope+['state'=>'ready']);
+        $data['conflicts']=countRows('visits',['conflict_flagged'=>1,'state'=>['IN'=>['assigned','started']]]);
     }
     if(can('maintain overview')){
-        $data['overdue']=count(many('assets',$scope+['active'=>1,'next_due_on'=>['<'=>$day]]));
-        $data['due']=count(many('assets',$scope+['active'=>1,'next_due_on'=>['<='=>gmdate('Y-m-d',strtotime($day.' +7 days'))]]));
-        $data['work_orders']=count(many('work_orders',['state'=>'open','asset_id'=>['IN'=>array_column(many('assets',$scope),'id')]]));
+        $data['overdue']=countRows('assets',$scope+['active'=>1,'next_due_on'=>['<'=>$day]]);
+        $data['due']=countRows('assets',$scope+['active'=>1,'next_due_on'=>['<='=>gmdate('Y-m-d',strtotime($day.' +7 days'))]]);
+        $data['work_orders']=countRows('work_orders',['state'=>'open','asset_id'=>['IN'=>array_column(many('assets',$scope),'id')]]);
     }
     if(can('field')){
         $tech=one('technicians',['employee_id'=>$user['employee_id']]);
         $filter=['technician_id'=>$tech['id']??0,'state'=>['IN'=>['assigned','started']]];
-        $data['assigned']=count(many('visits',$filter));
-        $data['upcoming']=count(many('visits',$filter+['starts_at'=>['>='=>now()]]));
+        $data['assigned']=countRows('visits',$filter);
+        $data['upcoming']=countRows('visits',$filter+['starts_at'=>['>='=>now()]]);
     }
     if(can('hr')){
         $ids=array_column(many('employees',['branch_id'=>$b,'active'=>1]),'id');
         $staff=array_column(many('technicians',['employee_id'=>['IN'=>$ids],'active'=>1]),'id');
         $filter=['technician_id'=>['IN'=>$staff]];
         $data['roster']=count($staff);
-        $data['present']=count(many('attendance',$filter+['work_date'=>$day,'status'=>'present']));
-        $data['leave']=count(many('leave_periods',$filter+['state'=>'approved','starts_at'=>['<='=>now()],'ends_at'=>['>'=>now()]]));
-        $data['renewals']=count(many('technician_skills',$filter+['renewal_on'=>['>='=>substr($day,0,7).'-01','<='=>date('Y-m-t',strtotime($day))]]));
+        $data['present']=countRows('attendance',$filter+['work_date'=>$day,'status'=>'present']);
+        $data['leave']=countRows('leave_periods',$filter+['state'=>'approved','starts_at'=>['<='=>now()],'ends_at'=>['>'=>now()]]);
+        $data['renewals']=countRows('technician_skills',$filter+['renewal_on'=>['>='=>substr($day,0,7).'-01','<='=>date('Y-m-t',strtotime($day))]]);
     }
     if(can('admin')){
-        foreach(['products','suppliers','customers','branches'] as $key) $data[$key]=count(many($key,['active'=>1]));
-        $data['accounts']=count(many('registrations',['state'=>'pending']));
-        $data['resets']=count(many('reset_requests',['state'=>'pending']));
+        foreach(['products','suppliers','customers','branches'] as $key) $data[$key]=countRows($key,['active'=>1]);
+        $data['accounts']=countRows('registrations',['state'=>'pending']);
+        $data['resets']=countRows('reset_requests',['state'=>'pending']);
     }
-    if(can('admin audit')) $data['audit']=count(many('audit_events',[],['projection'=>['id'=>1]]));
+    if(can('admin audit')) $data['audit']=countRows('audit_events',[]);
     return $data;
 }
 function writeResource(string $name,int $id,string $method): array {

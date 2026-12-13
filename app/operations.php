@@ -1,20 +1,31 @@
 <?php
 declare(strict_types=1);
 function stockRows(?int $branchId,?int $product=null,?int $batch=null,?int $id=null): array {
-    $rows=[];
-    $filter=array_filter(['branch_id'=>$branchId,'id'=>$id]);
-    foreach(many('stock_balances',$filter) as $s){
-        $r=must('receipts',$s['receipt_id']);
-        $a=must('batches',$r['batch_id']);
-        if(($product&&$a['product_id']!==$product)||($batch&&$a['id']!==$batch)) continue;
-        $p=must('products',$a['product_id']);
-        $expired=$a['expiry_on']&&$a['expiry_on']<today();
-        $rows[]=$s+['batch_id'=>$a['id'],'quality_state'=>$r['quality_state'],'received_at'=>$r['received_at'],
-            'available'=>!$expired&&$r['quality_state']==='approved'?bcsub((string)$s['on_hand'],(string)$s['reserved'],3):'0',
-            'expired'=>$expired?$s['on_hand']:0,'held'=>!$expired&&$r['quality_state']==='hold'?$s['on_hand']:0,
-            'name'=>$p['name'],'unit'=>$p['unit']]+$a;
+    global $db;
+    // Load lot details together and keep earliest-expiry-first ordering.
+    $sql = "SELECT s.*, b.id AS batch_id, r.quality_state, r.received_at,
+                   p.name, p.unit, b.batch_no, b.product_id, b.supplier_id, b.expiry_on
+            FROM stock_balances s
+            JOIN receipts r ON r.id = s.receipt_id
+            JOIN batches b ON b.id = r.batch_id
+            JOIN products p ON p.id = b.product_id WHERE 1=1";
+    $params = [];
+    foreach (['s.branch_id'=>$branchId, 'b.product_id'=>$product, 'b.id'=>$batch, 's.id'=>$id] as $column=>$value) {
+        if ($value === null) continue;
+        $sql .= " AND $column = ?";
+        $params[] = $value;
     }
-    usort($rows,fn($a,$b)=>[$a['expiry_on']??'9999-12-31',$a['received_at'],$a['id']]<=>[$b['expiry_on']??'9999-12-31',$b['received_at'],$b['id']]);
+    $stmt = $db->prepare($sql." ORDER BY COALESCE(b.expiry_on, '9999-12-31'), r.received_at, s.id");
+    $stmt->execute($params);
+    $rows = $stmt->fetchAll();
+    $day = today();
+    foreach ($rows as &$row) {
+        $expired = $row['expiry_on'] && $row['expiry_on'] < $day;
+        $row['available'] = !$expired && $row['quality_state'] === 'approved'
+            ? bcsub((string)$row['on_hand'], (string)$row['reserved'], 3) : '0';
+        $row['expired'] = $expired ? $row['on_hand'] : 0;
+        $row['held'] = !$expired && $row['quality_state'] === 'hold' ? $row['on_hand'] : 0;
+    }
     return $rows;
 }
 function activeAllocations(array $filter): array {

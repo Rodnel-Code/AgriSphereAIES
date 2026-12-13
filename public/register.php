@@ -18,17 +18,7 @@ require __DIR__.'/../app/page.php';
 <div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
     <!-- Top Editorial Band (matches SCR-01 shell) -->
-    <header class="bg-moss-olive text-on-moss-olive border-b border-light-outline-variant">
-      <div class="max-w-[1280px] mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
-        <div class="flex items-center gap-gutter-sm">
-          <span class="w-7 h-7 bg-sprout-tint text-on-sprout-tint rounded flex items-center justify-center">
-            <span class="material-symbols-outlined text-[18px]">eco</span>
-          </span>
-          <span class="font-headline text-headline-md tracking-tight text-on-moss-olive" data-design-text-token="headline-md">AgriSphere AIES</span>
-        </div>
-        
-      </div>
-    </header>
+    <?php require __DIR__.'/../app/account-header.php'; ?>
 
     <!-- Main Centered Registration Stage -->
     <main class="flex-1 flex flex-col items-center justify-center px-page-margin py-section">

@@ -16,17 +16,7 @@ require __DIR__.'/../app/page.php';
 <body class="bg-limestone text-on-limestone font-body antialiased selection:bg-sprout-tint selection:text-on-sprout-tint">
   <div id="root" data-screen="01a" style="visibility:hidden">
 <div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone" data-stitch-vh="min-h-[1024px]===min-h-screen">
-    <header class="bg-moss-olive text-on-moss-olive border-b border-light-outline-variant">
-      <div class="max-w-[1280px] mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
-        <div class="flex items-center gap-gutter-sm">
-          <span class="w-7 h-7 bg-sprout-tint text-on-sprout-tint rounded flex items-center justify-center">
-            <span class="material-symbols-outlined text-[18px]">eco</span>
-          </span>
-          <span class="font-headline text-headline-md tracking-tight text-on-moss-olive" data-design-text-token="headline-md">AgriSphere AIES</span>
-        </div>
-        
-      </div>
-    </header>
+    <?php require __DIR__.'/../app/account-header.php'; ?>
 
     <main class="flex-1 flex flex-col items-center justify-center px-page-margin py-section">
       <div class="w-full max-w-[480px] flex flex-col gap-gutter-lg">
@@ -49,10 +39,10 @@ require __DIR__.'/../app/page.php';
           <form action="forgot-password.php" method="post" id="helpForm" novalidate="" class="flex flex-col gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
               <label for="helpIdentifier" class="font-label text-label-lg text-on-limestone" data-design-text-token="label-lg">
-                Username or Gmail <span class="text-light-error" aria-hidden="true">*</span>
+                Username or email <span class="text-light-error" aria-hidden="true">*</span>
               </label>
-              <input id="helpIdentifier" type="text" placeholder="Enter username or Gmail" class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-on-limestone placeholder:text-light-on-surface-variant focus:border-deep-moss focus:ring-0">
-              <span id="helpError" hidden="" class="font-body text-body-sm text-light-error" data-design-text-token="body-sm">Enter your username or Gmail.</span>
+              <input id="helpIdentifier" type="text" placeholder="Enter username or email" class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-on-limestone placeholder:text-light-on-surface-variant focus:border-deep-moss focus:ring-0">
+              <span id="helpError" hidden="" class="font-body text-body-sm text-light-error" data-design-text-token="body-sm">Enter your username or email.</span>
             </div>
 
             <button type="submit" id="requestResetBtn" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 bg-deep-moss text-on-deep-moss hover:bg-moss-olive disabled:opacity-60 rounded font-label text-label-lg transition-colors duration-[120ms] ease-out">

@@ -25,7 +25,7 @@ require __DIR__.'/../app/page.php';
               class="material-symbols-outlined text-[18px]">eco</span></span>
           <div class="flex items-baseline gap-gutter-sm">
             <span class="font-headline text-headline-md tracking-tight text-deep-moss"
-              data-design-text-token="headline-md">AgriSphere AIES</span>
+              data-design-text-token="headline-md">  </span>
 
           </div>
         </div>
@@ -218,10 +218,13 @@ require __DIR__.'/../app/page.php';
 require __DIR__.'/../app/ui.php';
 require __DIR__.'/../app/navigation.php';
 ?>
+document.addEventListener('click', () => all('.more-menu').forEach((m) => (m.hidden = true)), {
+  passive: true,
+});
+
 async function startPage() {
   if (can('audit')) return summary();
-  await load('repair_context');
-  await load('tickets');
+  await load('repair_context tickets');
   const ctx = cache.repair_context || { kpis: {}, all_technicians: [], all_leaves: [], all_visits: [] };
   text('#kpiUnresolved', String(ctx.kpis?.unresolved ?? 0));
   text('#kpiAwaitingParts', String(ctx.kpis?.awaiting_parts ?? 0));
@@ -401,10 +404,6 @@ async function startPage() {
     wrap.append(menuWrap);
     return wrap;
   }
-
-  document.addEventListener('click', () => all('.more-menu').forEach((m) => (m.hidden = true)), {
-    passive: true,
-  });
 
   function draw() {
     const q = (searchInput?.value || '').trim().toLowerCase();

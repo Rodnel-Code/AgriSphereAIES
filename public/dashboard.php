@@ -22,7 +22,7 @@ require __DIR__.'/../app/page.php';
         <div class="flex items-center gap-gutter-md">
           <span class="w-7 h-7 bg-moss-olive text-on-moss-olive rounded flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">eco</span></span>
           <div class="flex items-baseline gap-gutter-sm">
-            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">AgriSphere AIES</span>
+            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">  </span>
             
           </div>
         </div>
@@ -102,7 +102,7 @@ require __DIR__.'/../app/page.php';
         <div class="flex items-center gap-gutter-md">
           <span class="w-7 h-7 bg-moss-olive text-on-moss-olive rounded flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">eco</span></span>
           <div class="flex items-baseline gap-gutter-sm">
-            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">AgriSphere AIES</span>
+            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">  </span>
             
           </div>
         </div>
@@ -182,7 +182,7 @@ require __DIR__.'/../app/page.php';
         <div class="flex items-center gap-gutter-md">
           <span class="w-7 h-7 bg-moss-olive text-on-moss-olive rounded flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">eco</span></span>
           <div class="flex items-baseline gap-gutter-sm">
-            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">AgriSphere AIES</span>
+            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">  </span>
             
           </div>
         </div>
@@ -256,7 +256,7 @@ require __DIR__.'/../app/page.php';
             <span class="material-symbols-outlined text-[18px]">eco</span>
           </span>
           <div class="flex items-baseline gap-gutter-sm">
-            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">AgriSphere AIES</span>
+            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">  </span>
             
           </div>
         </div>
@@ -375,7 +375,7 @@ require __DIR__.'/../app/page.php';
         <div class="flex items-center gap-gutter-md">
           <span class="w-7 h-7 bg-moss-olive text-on-moss-olive rounded flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">eco</span></span>
           <div class="flex items-baseline gap-gutter-sm">
-            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">AgriSphere AIES</span>
+            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">  </span>
             
           </div>
         </div>
@@ -458,7 +458,7 @@ require __DIR__.'/../app/page.php';
         <div class="flex items-center gap-gutter-md">
           <span class="w-7 h-7 bg-moss-olive text-on-moss-olive rounded flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">eco</span></span>
           <div class="flex items-baseline gap-gutter-sm">
-            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">AgriSphere AIES</span>
+            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">  </span>
             
           </div>
         </div>
@@ -538,7 +538,7 @@ require __DIR__.'/../app/page.php';
         <div class="flex items-center gap-gutter-md">
           <span class="w-7 h-7 bg-moss-olive text-on-moss-olive rounded flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">eco</span></span>
           <div class="flex items-baseline gap-gutter-sm">
-            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">AgriSphere AIES</span>
+            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">  </span>
             
           </div>
         </div>
@@ -608,7 +608,7 @@ require __DIR__.'/../app/page.php';
         <div class="flex items-center gap-gutter-md">
           <span class="w-7 h-7 bg-moss-olive text-on-moss-olive rounded flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">eco</span></span>
           <div class="flex items-baseline gap-gutter-sm">
-            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">AgriSphere AIES</span>
+            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">  </span>
             
           </div>
         </div>
@@ -691,7 +691,7 @@ require __DIR__.'/../app/page.php';
         <div class="flex items-center gap-gutter-md">
           <span class="w-7 h-7 bg-moss-olive text-on-moss-olive rounded flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">eco</span></span>
           <div class="flex items-baseline gap-gutter-sm">
-            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">AgriSphere AIES</span>
+            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">  </span>
             
           </div>
         </div>
@@ -771,7 +771,7 @@ require __DIR__.'/../app/page.php';
         <div class="flex items-center gap-gutter-md">
           <span class="w-7 h-7 bg-moss-olive text-on-moss-olive rounded flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">eco</span></span>
           <div class="flex items-baseline gap-gutter-sm">
-            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">AgriSphere AIES</span>
+            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">  </span>
             
           </div>
         </div>
@@ -844,7 +844,7 @@ require __DIR__.'/../app/page.php';
         <div class="flex items-center gap-gutter-md">
           <span class="w-7 h-7 bg-moss-olive text-on-moss-olive rounded flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">eco</span></span>
           <div class="flex items-baseline gap-gutter-sm">
-            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">AgriSphere AIES</span>
+            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">  </span>
             
           </div>
         </div>

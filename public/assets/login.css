@@ -54,18 +54,6 @@
     }
 
     @media (max-width: 640px) {
-      header>div {
-        flex-direction: column;
-        height: auto;
-        padding: 12px 0;
-      }
-
-      header>div>div:last-child {
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 4px 12px;
-      }
-
       main.px-page-margin {
         padding: 24px 12px;
       }

@@ -21,7 +21,7 @@ require __DIR__.'/../app/page.php';
         <div class="flex items-center gap-gutter-md">
           <span class="w-7 h-7 bg-moss-olive text-on-moss-olive rounded flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">eco</span></span>
           <div class="flex items-baseline gap-gutter-sm">
-            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">AgriSphere AIES</span>
+            <span class="font-headline text-headline-md tracking-tight text-deep-moss" data-design-text-token="headline-md">  </span>
             
           </div>
         </div>
@@ -56,55 +56,29 @@ require __DIR__.'/../app/page.php';
           <div class="max-w-[1060px] flex flex-col gap-gutter-lg">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
               <!-- Batch Table -->
-              <div class="table-results lg:col-span-7">
+              <div class="table-results">
                 <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-sm overflow-x-auto">
                   <table class="w-full text-left border-collapse">
                     <thead>
                       <tr class="border-b border-light-outline-variant bg-light-surface-container-low">
-                        <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Batch</th>
-                        <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Supplier &amp; Expiry</th>
-                        <th class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Status</th>
+                        <th scope="col" class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Batch</th>
+                        <th scope="col" class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Product</th>
+                        <th scope="col" class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Expiry</th>
+                        <th scope="col" class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Available</th>
+                        <th scope="col" class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Status</th>
+                        <th scope="col" class="py-3 px-4 font-mono text-mono-md uppercase text-light-on-surface-variant" data-design-text-token="mono-md">Action</th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-light-outline-variant"></tbody>
                   </table>
                 </div>
               </div>
-
-              <!-- Inspection Checklist -->
-              <div class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
-                <h2 class="font-headline text-headline-md uppercase text-on-limestone border-b border-light-outline-variant pb-gutter-sm text-balance" data-design-text-token="headline-md">Inspection Checklist</h2>
-                <div class="flex flex-col gap-gutter-sm font-body text-body-sm">
-                  <label class="flex items-center gap-gutter-sm"><input type="checkbox" class="rounded border-light-outline text-deep-moss focus:ring-0"><span data-design-text-token="body-sm">Packaging integrity verified</span></label>
-                  <label class="flex items-center gap-gutter-sm"><input type="checkbox" class="rounded border-light-outline text-deep-moss focus:ring-0"><span data-design-text-token="body-sm">Specifications &amp; lab COA match</span></label>
-                  <label class="flex items-center gap-gutter-sm"><input type="checkbox" class="rounded border-light-outline text-deep-moss focus:ring-0"><span data-design-text-token="body-sm">Expiry date valid (&gt;30 days)</span></label>
-                  <label class="flex items-center gap-gutter-sm"><input type="checkbox" class="rounded border-light-outline text-deep-moss focus:ring-0"><span data-design-text-token="body-sm">Functionality / moisture test passed</span></label>
-                </div>
-                <div class="flex flex-col gap-gutter-xs">
-                  <label class="font-label text-label-sm">Rejection Reason (required if rejecting)</label>
-                  <input id="rejectReason" type="text" placeholder="Enter nonconformance reason..." class="px-3 py-2 border border-light-outline-variant rounded font-body text-body-sm">
-                </div>
-                <div class="grid grid-cols-2 gap-gutter-sm">
-                  <button type="button" id="passBatchBtn" class="py-2 px-3 bg-deep-moss text-on-deep-moss rounded font-label text-label-sm">Approve and release</button>
-                  <button type="button" id="rejectBatchBtn" class="py-2 px-3 border border-light-error text-light-error rounded font-label text-label-sm">Reject &amp; Return</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Complaint Log -->
-            <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
-              <h2 class="font-headline text-headline-md uppercase text-on-limestone border-b border-light-outline-variant pb-gutter-sm" data-design-text-token="headline-md">Complaint Log (Linked to Batch &amp; Supplier)</h2>
-              
             </div>
           </div>
         </section>
       </main>
     </div>
 
-    <div id="scr08Toast" hidden="" class="fixed bottom-6 right-6 z-40 px-gutter-md py-gutter-sm bg-deep-moss text-on-deep-moss border border-sprout-tint/40 rounded font-label text-label-lg flex items-center gap-gutter-sm">
-      <span class="material-symbols-outlined text-[18px] text-sprout-tint">check_circle</span>
-      <span id="scr08ToastText" data-design-text-token="label-lg"></span>
-    </div>
   </div>
   </div>
   <div id="progress" role="status">Loading…</div>
@@ -118,8 +92,7 @@ require __DIR__.'/../app/navigation.php';
 async function startPage() {
   if (can('audit')) return summary();
   await load('stock products');
-  const title = $('main h1');
-  if (title) title.textContent = 'Batch & Expiry';
+  const canIssue = can('stock service overview');
   const near = arr('stock').filter((x) => x.expiry_on).sort((a,b) => a.expiry_on.localeCompare(b.expiry_on));
   table(0, near.map((x) => [
     x.batch_no,
@@ -127,13 +100,11 @@ async function startPage() {
     x.expiry_on,
     x.available + ' ' + (x.unit || ''),
     badge(+x.expired ? 'Blocked' : x.quality_state),
-    +x.expired ? badge('Expired stock blocked') : btn('Issue earliest first', async () => {
+    +x.expired ? badge('Expired stock blocked') : !canIssue || +x.available <= 0 ? '—' : btn('Issue earliest first', async () => {
       ss.expiryProduct = String(x.product_id);
       await render('04');
     }),
   ]));
-  const heads = all('main table thead th');
-  ['Batch','Product','Expiry','Available','Status','Action'].forEach((v,i)=>{if(heads[i]) heads[i].textContent=v;});
 }
 
 run(() => render(currentPage, new URLSearchParams(location.search).get('tab')));
