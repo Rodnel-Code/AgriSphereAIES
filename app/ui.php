@@ -28,7 +28,7 @@ let me = <?= json_encode($profile ?? null, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?
   cache = {},
   stats,
   tab,
-  branch = new URLSearchParams(location.search).get('branch') || ss.branch || '',
+  branch = new URLSearchParams(location.search).get('branch') || '',
   busy = false,
   timer,
   toastTimer;

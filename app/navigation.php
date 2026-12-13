@@ -10,6 +10,11 @@ const modules = {
   '09': ['Asset Maintenance', 'agriculture', 'maintain overview'],
   10: ['Admin & Audit', 'admin_panel_settings', 'admin audit'],
 };
+function branchLabel() {
+  if (can('overview') && !branch) return 'All Branches';
+  const current = find('branches', me.scope_branch);
+  return current.name || current.code || 'Branch';
+}
 function shell() {
   const order = me.role === 'admin' ? ['03', '10', '04', '05', '06', '07', '08', '11', '09'] : null;
   const entries = Object.entries(modules)
@@ -60,7 +65,6 @@ function shell() {
     nav.append(a);
   }
   const head = $('header>div').lastElementChild;
-  const location = find('branches', me.scope_branch);
   const profile = btn(
     '',
     () =>
@@ -129,15 +133,16 @@ function shell() {
   bell.append(el('span', 'notifications', 'material-symbols-outlined'), el('span', stats.unread, 'status'));
   head.replaceChildren(
     btn(
-      location.code || 'Branch',
+      branchLabel(),
       () =>
         popup(
           'Select branch',
+          ...(can('overview') ? [btn('All Branches', () => switchBranch(''))] : []),
           ...arr('branches')
             .filter((x) => x.active)
             .map((x) => btn(x.name, () => switchBranch(x.id))),
         ),
-      'font-mono text-mono-md',
+      'branch-selector font-mono text-mono-md',
     ),
     bell,
     profile,
@@ -162,7 +167,6 @@ async function switchBranch(id) {
   try {
     branch = id;
     me = await api('me');
-    ss.branch = id;
     const url = new URL(window.location.href);
     if (id) url.searchParams.set('branch', id);
     else url.searchParams.delete('branch');

@@ -1,5 +1,15 @@
 <?php
 declare(strict_types=1);
+function activeConflictCount(?int $branchId): int {
+    global $db;
+    $sql="SELECT COUNT(*) FROM visits v JOIN tickets t ON t.id=v.ticket_id
+          WHERE v.conflict_flagged=1 AND v.state IN ('assigned','started')";
+    if($branchId!==null) $sql.=' AND t.branch_id=?';
+    $stmt=$db->prepare($sql);
+    $stmt->execute($branchId===null?[]:[$branchId]);
+    return (int)$stmt->fetchColumn();
+}
+
 function saleInfo(array $unit): array {
     $item=must('shipment_items',$unit['shipment_item_id']);
     $reservation=must('reservations',$item['reservation_id']);
@@ -27,8 +37,8 @@ function readResource(string $name,int $id): mixed {
             if(in_array($tk['state'],['pending','ready','assigned','in_repair','awaiting_parts'],true)) $unresolved++;
             if($tk['state']==='awaiting_parts') $awaiting++;
         }
-        $flaggedConflicts=countRows('visits',['conflict_flagged'=>1,'state'=>['IN'=>['assigned','started']]]);
-        $preventedAudits=countRows('audit_events',['action_code'=>'TECH_CONFLICT_PREVENTED']);
+        $flaggedConflicts=activeConflictCount($allBranches?null:$b);
+        $preventedAudits=countRows('audit_events',($allBranches?[]:['branch_id'=>$b])+['action_code'=>'TECH_CONFLICT_PREVENTED']);
         $conflicts=$flaggedConflicts+$preventedAudits;
         $overdue=countRows('assets',($allBranches?[]:['branch_id'=>$b])+['active'=>1,'next_due_on'=>['<'=>today()]]);
         $branchMap=[];
@@ -278,7 +288,7 @@ function dashboard(): array {
     if(can('manage overview')){
         $data['exceptions']=countRows('tickets',$scope+['state'=>'pending']);
         $data['unassigned']=countRows('tickets',$scope+['state'=>'ready']);
-        $data['conflicts']=countRows('visits',['conflict_flagged'=>1,'state'=>['IN'=>['assigned','started']]]);
+        $data['conflicts']=activeConflictCount($scope['branch_id']??null);
     }
     if(can('maintain overview')){
         $data['overdue']=countRows('assets',$scope+['active'=>1,'next_due_on'=>['<'=>$day]]);
