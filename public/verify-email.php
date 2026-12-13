@@ -27,7 +27,7 @@ require __DIR__.'/../app/page.php';
               Enter Code
             </h1>
             <p class="font-body text-body-sm text-light-on-surface-variant text-pretty" data-design-text-token="body-sm">
-              Enter the 6-digit verification code sent to your registered email.
+              If your account is active, check your inbox and spam folder. Enter the latest 6-digit code within 10 minutes.
             </p>
           </div>
 

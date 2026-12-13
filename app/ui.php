@@ -101,6 +101,8 @@ async function api(r, data, id, method = data ? 'POST' : 'GET') {
   const out = await res.json().catch(() => null);
   if (!out || typeof out !== 'object' || (res.ok && !('data' in out)))
     throw Error('Unexpected server response. Please try again.');
+  if (r === 'forgot' && res.status === 503 && out.error === 'Email reset unavailable')
+    throw Error('Email reset is unavailable. Use a saved recovery code or contact your administrator.');
   if (res.status === 503) throw Error('Database unavailable. Please try again shortly.');
   if (res.status >= 500) throw Error('The server could not complete your request. Please try again.');
   if (!res.ok) {

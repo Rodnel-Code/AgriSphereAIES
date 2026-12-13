@@ -24,7 +24,31 @@ function accountMail(int $id, ?string $password): array {
 
 function gmailPassword(): string {
     $path=dirname(__DIR__,3).'/private/AgriSphere2/gmail.password';
-    return trim(getenv('AIES_GMAIL_APP_PASSWORD') ?: (is_file($path)?file_get_contents($path):''));
+    $password=getenv('AIES_GMAIL_APP_PASSWORD') ?: (is_file($path)?file_get_contents($path):'');
+    // Google displays the app password in groups of four.
+    return preg_replace('/\s+/u','',(string)$password) ?? '';
+}
+
+function gmailSender(): string {
+    return trim(getenv('AIES_GMAIL_USER') ?: 'agrisphere0@gmail.com');
+}
+
+function resetMailReady(): bool {
+    try {
+        $key=setting('KEY');
+    } catch (RuntimeException) {
+        $key='';
+    }
+    if(strlen($key)<32){
+        error_log('Reset unavailable: check AIES_KEY');
+        return false;
+    }
+    if(getenv('AIES_DB')==='aies_test') return getenv('AIES_TEST_MAIL')==='1';
+    if(gmailPassword()==='' || !filter_var(gmailSender(),FILTER_VALIDATE_EMAIL)){
+        error_log('Reset unavailable: check AIES_GMAIL_USER and AIES_GMAIL_APP_PASSWORD');
+        return false;
+    }
+    return true;
 }
 
 function sendMessage(string $to,string $subject,#[SensitiveParameter] string $body): string {
@@ -37,7 +61,7 @@ function sendMessage(string $to,string $subject,#[SensitiveParameter] string $bo
         $mail->isSMTP();
         $mail->CharSet='UTF-8';
         $mail->Timeout=12;
-        $sender=getenv('AIES_GMAIL_USER') ?: 'agrisphere0@gmail.com';
+        $sender=gmailSender();
         if($local){
             $mail->Host='127.0.0.1';
             $mail->Port=18025;
@@ -55,7 +79,15 @@ function sendMessage(string $to,string $subject,#[SensitiveParameter] string $bo
         $mail->Subject=$subject;
         $mail->Body=$body;
         return $mail->send()?'accepted':'failed';
-    } catch(Throwable) {
+    } catch(Throwable $error) {
+        // Keep addresses, SMTP replies and reset codes out of the logs.
+        $code=isset($mail) ? (int)($mail->getSMTPInstance()->getError()['smtp_code'] ?? 0) : 0;
+        $reason=match(true){
+            str_contains($error->getMessage(),'authenticate')=>'authentication',
+            str_contains($error->getMessage(),'connect')=>'connection',
+            default=>'delivery'
+        };
+        error_log("Account mail failed: $reason (SMTP $code)");
         return 'failed';
     }
 }

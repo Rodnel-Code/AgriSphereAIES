@@ -100,6 +100,8 @@ function publicAuth(string $action): array {
         audit('ASSISTED_RESET_REQUESTED',$id);
         return ['submitted'=>true];
     }
+    // Check configuration before looking up any account.
+    if($action==='forgot') check(resetMailReady(),'Email reset unavailable',503);
     $name=val('identifier');
     $user=account(['OR'=>[['username'=>$name],['work_email'=>$name]]]);
     $scope=$user['branch_id']??null;
