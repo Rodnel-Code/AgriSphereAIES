@@ -343,9 +343,20 @@ function writeResource(string $name,int $id,string $method): array {
         'technician_shifts'=>['hr','technician_id:id starts_at:time ends_at:time'],
         'leave_periods'=>['hr','technician_id:id starts_at:time ends_at:time state:short'],
         'technician_skills'=>['hr','technician_id:id skill_id:id valid_from:date valid_until:date? renewal_on:date?'],
-        'branch_grants'=>['admin','user_id:id branch_id:id access_level:short']
+        'branch_grants'=>['admin','user_id:id branch_id:id access_level:short'],
+        'roles'=>['admin','name:short privileged:bool'],
+        'role_permissions'=>['admin','role_id:id permission_id:id']
     ];
     if(!isset($catalog[$name])){
+        if($name==='notifications' && $method==='DELETE'){
+            if($id>0){
+                must('notifications',['id'=>$id,'user_id'=>uid()]);
+                removeRows('notifications',['id'=>$id,'user_id'=>uid()]);
+            } else {
+                removeRows('notifications',['user_id'=>uid(),'read_at'=>['<>'=>null]]);
+            }
+            return ['deleted'=>true];
+        }
         check($method==='POST','Action requires POST',405);
         if($name==='read_notice'){
             check($method==='POST' && $id>0);
@@ -367,8 +378,13 @@ function writeResource(string $name,int $id,string $method): array {
         $old=must($name,$id);
     }
     if($method==='DELETE'){
-        if($name==='branch_grants') removeRows('branch_grants',['id'=>$id]);
-        else {
+        if(in_array($name,['branch_grants','role_permissions','stock_policies','attendance','technician_shifts','leave_periods','technician_skills'],true)){
+            removeRows($name,['id'=>$id]);
+        } elseif($name==='roles'){
+            check(!one('users',['role_id'=>$id]),'Role in use',409);
+            removeRows('role_permissions',['role_id'=>$id]);
+            removeRows('roles',['id'=>$id]);
+        } else {
             check(isset($old['active']),'Archive unavailable',405);
             if($name==='branches') check(!one('users',['branch_id'=>$id]),'Branch in use',409);
             if($name==='employees') check(!one('users',['employee_id'=>$id]),'Deactivate associated account first',409);

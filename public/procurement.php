@@ -147,13 +147,18 @@ async function startPage() {
   if (can('audit')) return summary();
   await load('suppliers purchase_orders purchase_lines products');
   if (!can('inspect')) await load('purchase_requests');
+  if (can('buy')) await load('stock_policies');
   const po = $('#poForm'),
     recv = $('#recvForm');
   let selected = [];
   if (can('buy')) {
     const [supplier, q, date] = formFields('#poForm');
     options(supplier, active('suppliers'), 'Supplier');
-    const group = el('label', 'Product', 'extra');
+    supplier.required = true;
+    q.required = true;
+    date.required = true;
+    const group = el('div', '', 'extra flex flex-col gap-gutter-xs');
+    group.append(el('label', 'Product *', 'font-label text-label-sm'));
     po.insertBefore(group, supplier.parentElement);
     const p = pick(group, active('products'), 'Product');
     p.required = true;
@@ -176,8 +181,9 @@ async function startPage() {
     );
     const open = arr('purchase_requests').filter((x) => x.state === 'open');
     const checks = open.map((x) => {
-      const n = el('input');
+      const n = el('input', '', 'w-4 h-4 shrink-0');
       n.type = 'checkbox';
+      n.style.cssText = 'width:16px;height:16px;min-width:16px;padding:0;flex:0 0 auto;appearance:auto;';
       n.onchange = () => {
         const rows = open.filter((_, i) => checks[i].checked);
         if (new Set(rows.map((x) => x.product_id)).size > 1) {
@@ -194,13 +200,46 @@ async function startPage() {
       };
       return n;
     });
-    if (open.length) group.append(...open.map((x, i) => line(checks[i], x.code + ' · ' + x.qty)));
+    if (open.length) {
+      const reqList = el('div', '', 'max-h-40 overflow-y-auto border border-light-outline-variant rounded p-2 flex flex-col gap-1');
+      reqList.append(...open.map((x, i) => line(checks[i], x.code + ' · ' + name('products', x.product_id) + ' × ' + x.qty)));
+      group.append(reqList);
+    }
     po.append(
-      btn('Reorder policy', () =>
-        edit(
-          'Stock policy',
-          { product_id: active('products'), reorder_point: 'qty', target_qty: 'qty' },
-          (d) => save('stock_policies', d),
+      line(
+        btn('Reorder policy', () =>
+          edit(
+            'Stock policy',
+            { product_id: active('products'), reorder_point: 'qty', target_qty: 'qty' },
+            (d) => save('stock_policies', d),
+          ),
+        ),
+        btn('Manage policies', () =>
+          popup(
+            'Reorder policies',
+            ...arr('stock_policies').map((sp) =>
+              line(
+                name('products', sp.product_id),
+                'Min ' + sp.reorder_point + ' / Target ' + sp.target_qty,
+                btn('Edit', () =>
+                  edit(
+                    'Stock policy',
+                    { reorder_point: 'qty', target_qty: 'qty' },
+                    (d) => save('stock_policies', d, sp.id, 'PATCH'),
+                    sp,
+                  ),
+                ),
+                btn('Delete', () => save('stock_policies', {}, sp.id, 'DELETE')),
+              ),
+            ),
+          ),
+        ),
+        btn('New purchase request', () =>
+          edit(
+            'Purchase request',
+            { product_id: active('products'), qty: 'qty', 'reason?': 'text' },
+            (d) => save('create_request', d),
+          ),
         ),
       ),
     );
@@ -210,10 +249,13 @@ async function startPage() {
     options(
       sel,
       arr('purchase_lines')
-        .filter((x) => +x.received < +x.qty)
+        .filter((x) => +x.received < +x.qty && ['open', 'partial'].includes(find('purchase_orders', x.po_id).state))
         .map((x) => [x.id, name('purchase_orders', x.po_id) + ' · ' + x.product]),
       'Open purchase order',
     );
+    sel.required = true;
+    batch.required = true;
+    q.required = true;
     options(loc, arr('branches'), 'Location', me.scope_branch);
     loc.disabled = true;
     q.step = '.001';
@@ -237,13 +279,39 @@ async function startPage() {
         .map((l) => l.product + ' ' + l.received + '/' + l.qty)
         .join(),
       x.expected_on,
-      badge(x.state),
+      line(
+        badge(x.state),
+        can('buy') &&
+        x.state === 'open' &&
+        btn('Edit', () =>
+          edit(
+            'PO ' + x.code,
+            { supplier_id: active('suppliers'), expected_on: 'date' },
+            (d) => save('update_po', d, x.id),
+            x,
+          ),
+        ),
+        can('buy') && x.state === 'open' && act('Cancel', 'cancel_po', x.id),
+      ),
     ]),
     ...arr('purchase_requests').map((x) => [
       x.code,
       name('products', x.product_id) + ' × ' + x.qty,
       '—',
-      badge(x.state),
+      line(
+        badge(x.state),
+        can('buy warehouse') &&
+        x.state === 'open' &&
+        btn('Edit', () =>
+          edit(
+            'Request ' + x.code,
+            { qty: 'qty', 'reason?': 'text' },
+            (d) => save('update_request', d, x.id),
+            x,
+          ),
+        ),
+        can('buy warehouse') && x.state === 'open' && act('Cancel', 'cancel_request', x.id),
+      ),
     ]),
   ]);
 }

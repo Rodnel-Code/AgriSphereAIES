@@ -340,13 +340,17 @@ async function startPage() {
             .map((x) => name('skills', x.skill_id))
             .join(', ') || '—',
           mine('visits')[0]?.vehicle || '—',
-          btn('Schedule', () =>
-            popup(
-              t.full_name,
-              ...[...mine('technician_shifts'), ...mine('leave_periods'), ...mine('visits')].map((x) =>
-                el('p', (x.state || 'Shift') + ' · ' + x.starts_at + ' – ' + x.ends_at),
+          line(
+            btn('Schedule', () =>
+              popup(
+                t.full_name,
+                ...[...mine('technician_shifts'), ...mine('leave_periods'), ...mine('visits')].map((x) =>
+                  el('p', (x.state || 'Shift') + ' · ' + x.starts_at + ' – ' + x.ends_at),
+                ),
               ),
             ),
+            hr && btn('Edit', () => edit('Technician', { employee_id: active('employees') }, (d) => save('technicians', d, t.id, 'PATCH'), t)),
+            hr && btn('Archive', () => save('technicians', {}, t.id, 'DELETE')),
           ),
         ];
       }),
@@ -418,6 +422,44 @@ async function startPage() {
               btn('Cancel leave', () => save('leave_periods', { state: 'cancelled' }, x.id, 'PATCH')),
             ),
           ),
+      ),
+      box(
+        'Technician shifts',
+        ...arr('technician_shifts').map((x) =>
+          line(
+            find('technicians', x.technician_id).full_name,
+            x.starts_at,
+            x.ends_at,
+            btn('Edit', () =>
+              edit(
+                'Shift',
+                { starts_at: 'datetime-local', ends_at: 'datetime-local' },
+                (d) => save('technician_shifts', d, x.id, 'PATCH'),
+                { starts_at: x.starts_at.replace(' ', 'T').slice(0, 16), ends_at: x.ends_at.replace(' ', 'T').slice(0, 16) },
+              ),
+            ),
+            btn('Delete', () => save('technician_shifts', {}, x.id, 'DELETE')),
+          ),
+        ),
+      ),
+      box(
+        'Qualifications',
+        ...arr('technician_skills').map((x) =>
+          line(
+            find('technicians', x.technician_id).full_name,
+            name('skills', x.skill_id),
+            x.valid_from + (x.valid_until ? ' → ' + x.valid_until : ''),
+            btn('Edit', () =>
+              edit(
+                'Qualification',
+                { valid_from: 'date', 'valid_until?': 'date', 'renewal_on?': 'date' },
+                (d) => save('technician_skills', d, x.id, 'PATCH'),
+                x,
+              ),
+            ),
+            btn('Remove', () => save('technician_skills', {}, x.id, 'DELETE')),
+          ),
+        ),
       ),
     );
   } else $('#tabHr').remove();

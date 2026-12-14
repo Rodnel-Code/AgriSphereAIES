@@ -1,6 +1,6 @@
 # AgriSphere Integrated Enterprise System
 
-Open [AgriSphere on XAMPP](http://localhost/AgriSphere2%20-%20Copy/public/) with Apache running, or follow the [Vercel deployment guide](docs/vercel.md). Each of the 17 pages in public/ contains its PHP setup, HTML and page script. Stylesheets and fonts are in public/assets. No Node process is required at runtime.
+Open [AgriSphere on XAMPP](http://localhost/AgriSphere2%20-%20Copy/public/) with Apache running. Each of the 17 pages in public/ contains its PHP setup, HTML and page script. Stylesheets and fonts are in public/assets. No Node process is required at runtime.
 
 For first access, sign in with the administrator credentials. If using a temporary password, enter it again as the current password, select a new passphrase, sign in again and save the five recovery codes. Under Administration & Audit → Reference Data, create employee records before users register. Administrators can also provision users directly. Populate products, suppliers and customers before creating orders.
 

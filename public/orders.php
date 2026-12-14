@@ -284,6 +284,16 @@ async function startPage() {
               : save('dispatch', {}, o.id),
           ),
           warehouse && o.state === 'dispatched' && act('Deliver', 'deliver', o.id),
+          sales &&
+          ['reserved', 'shortage'].includes(o.state) &&
+          btn('Edit', () =>
+            edit(
+              'Order ' + o.code,
+              { customer_id: active('customers'), 'delivery_note?': 'long' },
+              (d) => save('update_order', d, o.id),
+              o,
+            ),
+          ),
           (warehouse || sales) &&
           ['shortage', 'packed', 'reserved'].includes(o.state) &&
           btn('Cancel', () => popup('Cancel order?', act('Confirm', 'cancel', o.id))),
@@ -357,6 +367,10 @@ async function startPage() {
         x.source_id === me.scope_branch &&
         x.state === 'requested' &&
         act('Dispatch', 'send_transfer', x.id),
+        warehouse &&
+        x.source_id === me.scope_branch &&
+        x.state === 'requested' &&
+        act('Cancel', 'cancel_transfer', x.id),
         warehouse &&
         x.destination_id === me.scope_branch &&
         x.state === 'dispatched' &&

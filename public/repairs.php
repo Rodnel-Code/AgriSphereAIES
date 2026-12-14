@@ -389,6 +389,25 @@ async function startPage() {
       addItem('Approve warranty', () => save('warranty', { decision: 'approve' }, x.id));
       addItem('Reject warranty', () => save('warranty', { decision: 'reject' }, x.id));
     }
+    if (can('service manage') && ['pending', 'ready'].includes(x.state)) {
+      addItem('Edit ticket', () =>
+        edit(
+          'Edit ' + x.code,
+          {
+            problem: 'long',
+            service_type: [
+              ['Warranty Repair', 'Warranty Repair'],
+              ['Out-of-Warranty Repair', 'Out-of-Warranty Repair'],
+              ['Preventive Maintenance', 'Preventive Maintenance'],
+            ],
+            urgent: 'checkbox',
+          },
+          (d) => save('update_ticket', d, x.id),
+          x,
+        ),
+      );
+      addItem('Cancel ticket', () => save('cancel_ticket', {}, x.id));
+    }
     if (can('service') && x.state === 'completed') {
       addItem('Close ticket', () => save('close_ticket', {}, x.id));
     }

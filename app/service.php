@@ -78,6 +78,21 @@ function serviceAction(string $action,int $id): array {
         ticketState($id,$state);
         alert('manage','Service ticket',$state,'SCR-05',$id);
         break;
+    case 'update_ticket':
+        permit('service manage');
+        $t=must('tickets',['id'=>$id,'branch_id'=>$b]);
+        inState($t,'pending ready');
+        $d=fields('problem:long service_type:short?',true);
+        if(array_key_exists('urgent',$input)) $d['urgent']=!empty($input['urgent'])?1:0;
+        change('tickets',$id,$d);
+        break;
+    case 'cancel_ticket':
+        permit('service manage');
+        $t=must('tickets',['id'=>$id,'branch_id'=>$b]);
+        inState($t,'pending ready');
+        check(!one('visits',['ticket_id'=>$id,'state'=>['IN'=>['assigned','started']]]),'Unassign active visits first',409);
+        ticketState($id,'cancelled');
+        break;
     case 'warranty':
         permit('manage');
         $t=must('tickets',['id'=>$id,'branch_id'=>$b]);
@@ -276,6 +291,34 @@ function serviceAction(string $action,int $id): array {
         change('work_orders',$id,$d+['state'=>'closed','closed_by'=>$u,'closed_at'=>now()]);
         $next=gmdate('Y-m-d',strtotime($d['completed_on'].' +'.$a['interval_days'].' days'));
         change('assets',$a['id'],['last_service_on'=>$d['completed_on'],'next_due_on'=>$next]);
+        break;
+    case 'update_complaint':
+        permit('service');
+        inState(must('complaints',['id'=>$id,'branch_id'=>$b]),'open');
+        change('complaints',$id,fields('issue:long'));
+        break;
+    case 'cancel_complaint':
+        permit('service');
+        inState(must('complaints',['id'=>$id,'branch_id'=>$b]),'open');
+        change('complaints',$id,['state'=>'cancelled','closed_by'=>$u,'closed_at'=>now()]);
+        break;
+    case 'update_nonconformance':
+        permit('inspect service');
+        readResource('nonconformances',$id);
+        inState(must('nonconformances',$id),'open');
+        change('nonconformances',$id,fields('details:long'));
+        break;
+    case 'update_work':
+        permit('maintain');
+        $wo=must('work_orders',['id'=>$id,'state'=>'open']);
+        must('assets',['id'=>$wo['asset_id'],'branch_id'=>$b]);
+        change('work_orders',$id,fields('due_on:date'));
+        break;
+    case 'cancel_work':
+        permit('maintain');
+        $wo=must('work_orders',['id'=>$id,'state'=>'open']);
+        must('assets',['id'=>$wo['asset_id'],'branch_id'=>$b]);
+        change('work_orders',$id,['state'=>'cancelled','closed_by'=>$u,'closed_at'=>now()]);
         break;
     default: throw new ApiError('Unknown action',404);
     }

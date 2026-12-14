@@ -161,6 +161,14 @@ function operation(string $action,int $id): array {
         change('sales_orders',$id,['state'=>$state]+($action==='cancel'?['cancelled_at'=>now()]:[]));
         if($action==='cancel') replenish($line['product_id']);
         break;
+    case 'update_order':
+        permit('sales');
+        $order=must('sales_orders',['id'=>$id,'branch_id'=>$b]);
+        inState($order,'reserved shortage');
+        $d=fields('customer_id:id delivery_note:long?',true);
+        if(isset($d['customer_id'])) must('customers',['id'=>$d['customer_id'],'active'=>1]);
+        change('sales_orders',$id,$d);
+        break;
     case 'transfer':
         permit('warehouse');
         $d=fields('destination_id:id batch_id:id qty:qty');
@@ -195,6 +203,16 @@ function operation(string $action,int $id): array {
         if($send) alert('warehouse','Transfer dispatched',$t['code'],'SCR-04',$id,$t['destination_id']);
         else replenish($t['product_id']);
         break;
+    case 'cancel_transfer':
+        permit('warehouse');
+        $t=must('transfers',['id'=>$id,'source_id'=>$b]);
+        inState($t,'requested');
+        foreach(activeAllocations(['transfer_id'=>$id]) as $v){
+            balanceDelta($v['balance_id'],'reserved','-'.$v['qty']);
+            change('reservations',$v['id'],['state'=>'released','released_at'=>now()]);
+        }
+        change('transfers',$id,['state'=>'cancelled']);
+        break;
     case 'purchase':
         permit('buy');
         $d=fields('supplier_id:id expected_on:date');
@@ -218,6 +236,25 @@ function operation(string $action,int $id): array {
         $line=add('purchase_lines',['po_id'=>$id,'product_id'=>$p,'qty'=>$qty]);
         foreach($alloc??[] as $key=>$amount) add('request_allocations',['request_id'=>$key,'po_line_id'=>$line,'qty'=>$amount]);
         return ['id'=>$id,'po_line_id'=>$line,'qty'=>$qty];
+    case 'update_po':
+        permit('buy');
+        $po=must('purchase_orders',['id'=>$id,'branch_id'=>$b,'state'=>'open']);
+        $d=fields('supplier_id:id expected_on:date',true);
+        if(isset($d['supplier_id'])) must('suppliers',['id'=>$d['supplier_id'],'active'=>1]);
+        if(isset($d['expected_on'])) check($d['expected_on']>=today(),'Expected date is in the past');
+        change('purchase_orders',$id,$d);
+        break;
+    case 'cancel_po':
+        permit('buy');
+        $po=must('purchase_orders',['id'=>$id,'branch_id'=>$b,'state'=>'open']);
+        foreach(many('purchase_lines',['po_id'=>$id]) as $pl){
+            check(!one('receipts',['po_line_id'=>$pl['id']]),'Cannot cancel PO with receipts',409);
+            foreach(many('request_allocations',['po_line_id'=>$pl['id']]) as $a){
+                change('purchase_requests',$a['request_id'],['state'=>'open']);
+            }
+        }
+        change('purchase_orders',$id,['state'=>'cancelled']);
+        break;
     case 'receive':
         permit('warehouse');
         $d=fields('po_line_id:id qty:qty');
@@ -262,6 +299,24 @@ function operation(string $action,int $id): array {
         moveStock($r['balance'],$r['qty'],'out','return',(string)$id,['return_id'=>$id]);
         change('supplier_returns',$id,['state'=>'returned','returned_at'=>now(),'handled_by'=>$u]);
         change('receipts',$r['receipt_id'],['quality_state'=>'returned']);
+        break;
+    case 'create_request':
+        permit('buy warehouse');
+        $d=fields('product_id:id qty:amount reason:short?');
+        product($d['product_id'],$d['qty']);
+        $id=add('purchase_requests',['code'=>codeFor('REQ'),'branch_id'=>$b,'product_id'=>$d['product_id'],'reason'=>$d['reason']??'manual','qty'=>$d['qty'],'state'=>'open']);
+        break;
+    case 'update_request':
+        permit('buy warehouse');
+        must('purchase_requests',['id'=>$id,'branch_id'=>$b,'state'=>'open']);
+        $d=fields('qty:amount reason:short?',true);
+        if(isset($d['qty'])) check((float)$d['qty']>0,'Invalid quantity');
+        change('purchase_requests',$id,$d);
+        break;
+    case 'cancel_request':
+        permit('buy warehouse');
+        must('purchase_requests',['id'=>$id,'branch_id'=>$b,'state'=>'open']);
+        change('purchase_requests',$id,['state'=>'cancelled']);
         break;
     default: return serviceAction($action,$id);
     }

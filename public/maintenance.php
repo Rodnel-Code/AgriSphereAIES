@@ -110,19 +110,35 @@ async function startPage() {
   if (can('audit')) return summary();
   await load('assets work_orders');
   const open = arr('work_orders').filter((w) => w.state === 'open');
+  const assetSpec = {
+    code: 'text',
+    name: 'text',
+    asset_type: [
+      ['vehicle', 'Vehicle'],
+      ['equipment', 'Equipment'],
+    ],
+    interval_days: 'number',
+    'last_service_on?': 'date',
+    next_due_on: 'date',
+  };
   table(
     0,
-    arr('assets').map((a) => [
-      a.code + ' · ' + a.name,
-      a.interval_days + ' days',
-      (a.last_service_on || '—') + ' → ' + a.next_due_on,
-      line(
-        badge(a.flag),
-        can('maintain') &&
-        !open.some((w) => w.asset_id === a.id) &&
-        act('Open work order', 'open_work', a.id),
-      ),
-    ]),
+    arr('assets').map((a) => {
+      const wo = open.find((w) => w.asset_id === a.id);
+      return [
+        a.code + ' · ' + a.name,
+        a.interval_days + ' days',
+        (a.last_service_on || '—') + ' → ' + a.next_due_on,
+        line(
+          badge(a.flag),
+          can('maintain') && !wo && act('Open work order', 'open_work', a.id),
+          can('maintain') && wo && btn('Edit WO', () => edit('Work order ' + wo.code, { due_on: 'date' }, (d) => save('update_work', d, wo.id), wo)),
+          can('maintain') && wo && act('Cancel WO', 'cancel_work', wo.id),
+          can('maintain admin') && btn('Edit', () => edit('Asset', assetSpec, (d) => save('assets', d, a.id, 'PATCH'), a)),
+          can('maintain admin') && !wo && btn('Archive', () => save('assets', {}, a.id, 'DELETE')),
+        ),
+      ];
+    }),
   );
   const form = $('#woForm');
   if (!can('maintain')) return form.remove();
@@ -140,17 +156,7 @@ async function startPage() {
     btn('Register asset', () =>
       edit(
         'Asset',
-        {
-          code: 'text',
-          name: 'text',
-          asset_type: [
-            ['vehicle', 'Vehicle'],
-            ['equipment', 'Equipment'],
-          ],
-          interval_days: 'number',
-          'last_service_on?': 'date',
-          next_due_on: 'date',
-        },
+        assetSpec,
         (d) => save('assets', d),
       ),
     ),
