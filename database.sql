@@ -93,7 +93,7 @@ CREATE TABLE registrations (
     FOREIGN KEY (user_id) REFERENCES users (id),
     FOREIGN KEY (requested_role_id) REFERENCES roles (id),
     FOREIGN KEY (requested_branch_id) REFERENCES branches (id),
-    FOREIGN KEY (decided_by) REFERENCES users (id)
+    CONSTRAINT fk_registrations_decided_by_history FOREIGN KEY (decided_by) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE user_sessions (
@@ -126,7 +126,7 @@ CREATE TABLE reset_requests (
     FOREIGN KEY (user_id) REFERENCES users (id),
     FOREIGN KEY (branch_id) REFERENCES branches (id),
     FOREIGN KEY (role_id) REFERENCES roles (id),
-    FOREIGN KEY (reviewed_by) REFERENCES users (id)
+    CONSTRAINT fk_reset_requests_reviewed_by_history FOREIGN KEY (reviewed_by) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE credentials (
@@ -143,7 +143,7 @@ CREATE TABLE credentials (
     attempts INT UNSIGNED NOT NULL DEFAULT 0,
     FOREIGN KEY (user_id) REFERENCES users (id),
     FOREIGN KEY (request_id) REFERENCES reset_requests (id),
-    FOREIGN KEY (issued_by) REFERENCES users (id),
+    CONSTRAINT fk_credentials_issued_by_history FOREIGN KEY (issued_by) REFERENCES users (id) ON DELETE SET NULL,
     INDEX (user_id,kind)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -160,7 +160,7 @@ CREATE TABLE audit_events (
     record_key VARCHAR(255) NULL,
     outcome VARCHAR(48) NOT NULL,
     details JSON NULL,
-    FOREIGN KEY (actor_id) REFERENCES users (id),
+    CONSTRAINT fk_audit_events_actor_id_history FOREIGN KEY (actor_id) REFERENCES users (id) ON DELETE SET NULL,
     FOREIGN KEY (branch_id) REFERENCES branches (id),
     INDEX (occurred_at),
     INDEX (entity_type,record_key)
@@ -236,13 +236,13 @@ CREATE TABLE sales_orders (
     branch_id BIGINT UNSIGNED NOT NULL,
     delivery_note TEXT NULL,
     state VARCHAR(48) NOT NULL,
-    created_by BIGINT UNSIGNED NOT NULL,
+    created_by BIGINT UNSIGNED NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     confirmed_at DATETIME NULL,
     cancelled_at DATETIME NULL,
     FOREIGN KEY (customer_id) REFERENCES customers (id),
     FOREIGN KEY (branch_id) REFERENCES branches (id),
-    FOREIGN KEY (created_by) REFERENCES users (id),
+    CONSTRAINT fk_sales_orders_created_by_history FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL,
     INDEX (branch_id,state)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -282,11 +282,11 @@ CREATE TABLE purchase_orders (
     branch_id BIGINT UNSIGNED NOT NULL,
     expected_on DATE NOT NULL,
     state VARCHAR(48) NOT NULL,
-    created_by BIGINT UNSIGNED NOT NULL,
+    created_by BIGINT UNSIGNED NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (supplier_id) REFERENCES suppliers (id),
     FOREIGN KEY (branch_id) REFERENCES branches (id),
-    FOREIGN KEY (created_by) REFERENCES users (id),
+    CONSTRAINT fk_purchase_orders_created_by_history FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL,
     INDEX (branch_id,state)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -330,21 +330,21 @@ CREATE TABLE receipts (
     batch_id BIGINT UNSIGNED NOT NULL,
     branch_id BIGINT UNSIGNED NOT NULL,
     qty DECIMAL(16,3) NOT NULL,
-    received_by BIGINT UNSIGNED NOT NULL,
+    received_by BIGINT UNSIGNED NULL,
     received_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     quality_state VARCHAR(48) NOT NULL,
     FOREIGN KEY (po_line_id) REFERENCES purchase_lines (id),
     FOREIGN KEY (batch_id) REFERENCES batches (id),
     FOREIGN KEY (branch_id) REFERENCES branches (id),
     CHECK (qty > 0),
-    FOREIGN KEY (received_by) REFERENCES users (id),
+    CONSTRAINT fk_receipts_received_by_history FOREIGN KEY (received_by) REFERENCES users (id) ON DELETE SET NULL,
     INDEX (quality_state,branch_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE inspections (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     receipt_id BIGINT UNSIGNED NOT NULL,
-    inspector_id BIGINT UNSIGNED NOT NULL,
+    inspector_id BIGINT UNSIGNED NULL,
     packaging_ok BOOLEAN NOT NULL,
     specifications_ok BOOLEAN NOT NULL,
     expiry_ok BOOLEAN NULL,
@@ -353,7 +353,7 @@ CREATE TABLE inspections (
     rejection_reason TEXT NULL,
     inspected_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (receipt_id) REFERENCES receipts (id),
-    FOREIGN KEY (inspector_id) REFERENCES users (id),
+    CONSTRAINT fk_inspections_inspector_id_history FOREIGN KEY (inspector_id) REFERENCES users (id) ON DELETE SET NULL,
     CHECK (result <> 'rejected' OR CHAR_LENGTH(TRIM(COALESCE(rejection_reason,''))) > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -382,7 +382,7 @@ CREATE TABLE transfers (
     batch_id BIGINT UNSIGNED NOT NULL,
     qty DECIMAL(16,3) NOT NULL,
     state VARCHAR(48) NOT NULL,
-    requested_by BIGINT UNSIGNED NOT NULL,
+    requested_by BIGINT UNSIGNED NULL,
     requested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     dispatched_by BIGINT UNSIGNED NULL,
     dispatched_at DATETIME NULL,
@@ -393,9 +393,9 @@ CREATE TABLE transfers (
     FOREIGN KEY (product_id) REFERENCES products (id),
     FOREIGN KEY (batch_id) REFERENCES batches (id),
     CHECK (qty > 0),
-    FOREIGN KEY (requested_by) REFERENCES users (id),
-    FOREIGN KEY (dispatched_by) REFERENCES users (id),
-    FOREIGN KEY (received_by) REFERENCES users (id),
+    CONSTRAINT fk_transfers_requested_by_history FOREIGN KEY (requested_by) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT fk_transfers_dispatched_by_history FOREIGN KEY (dispatched_by) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT fk_transfers_received_by_history FOREIGN KEY (received_by) REFERENCES users (id) ON DELETE SET NULL,
     CHECK (source_id <> destination_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -428,8 +428,8 @@ CREATE TABLE shipments (
     dispatched_at DATETIME NULL,
     delivered_at DATETIME NULL,
     FOREIGN KEY (order_id) REFERENCES sales_orders (id),
-    FOREIGN KEY (packed_by) REFERENCES users (id),
-    FOREIGN KEY (dispatched_by) REFERENCES users (id)
+    CONSTRAINT fk_shipments_packed_by_history FOREIGN KEY (packed_by) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT fk_shipments_dispatched_by_history FOREIGN KEY (dispatched_by) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE shipment_items (
@@ -454,7 +454,7 @@ CREATE TABLE supplier_returns (
     FOREIGN KEY (receipt_id) REFERENCES receipts (id),
     FOREIGN KEY (inspection_id) REFERENCES inspections (id),
     CHECK (qty > 0),
-    FOREIGN KEY (handled_by) REFERENCES users (id)
+    CONSTRAINT fk_supplier_returns_handled_by_history FOREIGN KEY (handled_by) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE stock_movements (
@@ -467,7 +467,7 @@ CREATE TABLE stock_movements (
     shipment_item_id BIGINT UNSIGNED NULL,
     transfer_id BIGINT UNSIGNED NULL,
     return_id BIGINT UNSIGNED NULL,
-    actor_id BIGINT UNSIGNED NOT NULL,
+    actor_id BIGINT UNSIGNED NULL,
     occurred_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     event_key VARCHAR(255) NOT NULL UNIQUE,
     FOREIGN KEY (balance_id) REFERENCES stock_balances (id),
@@ -476,7 +476,7 @@ CREATE TABLE stock_movements (
     FOREIGN KEY (shipment_item_id) REFERENCES shipment_items (id),
     FOREIGN KEY (transfer_id) REFERENCES transfers (id),
     FOREIGN KEY (return_id) REFERENCES supplier_returns (id),
-    FOREIGN KEY (actor_id) REFERENCES users (id),
+    CONSTRAINT fk_stock_movements_actor_id_history FOREIGN KEY (actor_id) REFERENCES users (id) ON DELETE SET NULL,
     INDEX (balance_id,occurred_at),
     CHECK (direction IN ('in','out'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -517,7 +517,7 @@ CREATE TABLE tickets (
     warranty_result VARCHAR(48) NOT NULL,
     coverage VARCHAR(48) NOT NULL,
     state VARCHAR(48) NOT NULL,
-    opened_by BIGINT UNSIGNED NOT NULL,
+    opened_by BIGINT UNSIGNED NULL,
     opened_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     completed_at DATETIME NULL,
     closed_by BIGINT UNSIGNED NULL,
@@ -526,31 +526,31 @@ CREATE TABLE tickets (
     FOREIGN KEY (customer_id) REFERENCES customers (id),
     FOREIGN KEY (unit_id) REFERENCES sold_units (id),
     FOREIGN KEY (sales_line_id) REFERENCES sales_lines (id),
-    FOREIGN KEY (opened_by) REFERENCES users (id),
-    FOREIGN KEY (closed_by) REFERENCES users (id),
+    CONSTRAINT fk_tickets_opened_by_history FOREIGN KEY (opened_by) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT fk_tickets_closed_by_history FOREIGN KEY (closed_by) REFERENCES users (id) ON DELETE SET NULL,
     INDEX (branch_id,state)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE warranty_decisions (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     ticket_id BIGINT UNSIGNED NOT NULL,
-    manager_id BIGINT UNSIGNED NOT NULL,
+    manager_id BIGINT UNSIGNED NULL,
     decision VARCHAR(48) NOT NULL,
     reason TEXT NULL,
     decided_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (ticket_id) REFERENCES tickets (id),
-    FOREIGN KEY (manager_id) REFERENCES users (id)
+    CONSTRAINT fk_warranty_decisions_manager_id_history FOREIGN KEY (manager_id) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE ticket_history (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     ticket_id BIGINT UNSIGNED NOT NULL,
     state VARCHAR(48) NOT NULL,
-    changed_by BIGINT UNSIGNED NOT NULL,
+    changed_by BIGINT UNSIGNED NULL,
     changed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     note TEXT NULL,
     FOREIGN KEY (ticket_id) REFERENCES tickets (id),
-    FOREIGN KEY (changed_by) REFERENCES users (id)
+    CONSTRAINT fk_ticket_history_changed_by_history FOREIGN KEY (changed_by) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE complaints (
@@ -562,7 +562,7 @@ CREATE TABLE complaints (
     branch_id BIGINT UNSIGNED NOT NULL,
     issue TEXT NOT NULL,
     state VARCHAR(48) NOT NULL,
-    opened_by BIGINT UNSIGNED NOT NULL,
+    opened_by BIGINT UNSIGNED NULL,
     opened_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     closed_by BIGINT UNSIGNED NULL,
     closed_at DATETIME NULL,
@@ -570,8 +570,8 @@ CREATE TABLE complaints (
     FOREIGN KEY (customer_id) REFERENCES customers (id),
     FOREIGN KEY (batch_id) REFERENCES batches (id),
     FOREIGN KEY (branch_id) REFERENCES branches (id),
-    FOREIGN KEY (opened_by) REFERENCES users (id),
-    FOREIGN KEY (closed_by) REFERENCES users (id)
+    CONSTRAINT fk_complaints_opened_by_history FOREIGN KEY (opened_by) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT fk_complaints_closed_by_history FOREIGN KEY (closed_by) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE nonconformances (
@@ -581,12 +581,12 @@ CREATE TABLE nonconformances (
     complaint_id BIGINT UNSIGNED NULL,
     details TEXT NOT NULL,
     state VARCHAR(48) NOT NULL,
-    created_by BIGINT UNSIGNED NOT NULL,
+    created_by BIGINT UNSIGNED NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     resolved_at DATETIME NULL,
     FOREIGN KEY (inspection_id) REFERENCES inspections (id),
     FOREIGN KEY (complaint_id) REFERENCES complaints (id),
-    FOREIGN KEY (created_by) REFERENCES users (id),
+    CONSTRAINT fk_nonconformances_created_by_history FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL,
     CHECK ((inspection_id IS NULL) <> (complaint_id IS NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -617,9 +617,9 @@ CREATE TABLE attendance (
     work_date DATE NOT NULL,
     status VARCHAR(48) NOT NULL,
     checked_in_at DATETIME NULL,
-    recorded_by BIGINT UNSIGNED NOT NULL,
+    recorded_by BIGINT UNSIGNED NULL,
     FOREIGN KEY (technician_id) REFERENCES technicians (id),
-    FOREIGN KEY (recorded_by) REFERENCES users (id),
+    CONSTRAINT fk_attendance_recorded_by_history FOREIGN KEY (recorded_by) REFERENCES users (id) ON DELETE SET NULL,
     UNIQUE (technician_id,work_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -629,9 +629,9 @@ CREATE TABLE leave_periods (
     starts_at DATETIME NOT NULL,
     ends_at DATETIME NOT NULL,
     state VARCHAR(48) NOT NULL,
-    recorded_by BIGINT UNSIGNED NOT NULL,
+    recorded_by BIGINT UNSIGNED NULL,
     FOREIGN KEY (technician_id) REFERENCES technicians (id),
-    FOREIGN KEY (recorded_by) REFERENCES users (id),
+    CONSTRAINT fk_leave_periods_recorded_by_history FOREIGN KEY (recorded_by) REFERENCES users (id) ON DELETE SET NULL,
     INDEX (technician_id,starts_at),
     CHECK (ends_at > starts_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -648,10 +648,10 @@ CREATE TABLE technician_skills (
     valid_from DATE NOT NULL,
     valid_until DATE NULL,
     renewal_on DATE NULL,
-    recorded_by BIGINT UNSIGNED NOT NULL,
+    recorded_by BIGINT UNSIGNED NULL,
     FOREIGN KEY (technician_id) REFERENCES technicians (id),
     FOREIGN KEY (skill_id) REFERENCES skills (id),
-    FOREIGN KEY (recorded_by) REFERENCES users (id),
+    CONSTRAINT fk_technician_skills_recorded_by_history FOREIGN KEY (recorded_by) REFERENCES users (id) ON DELETE SET NULL,
     UNIQUE (technician_id,skill_id,valid_from)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -691,7 +691,7 @@ CREATE TABLE work_orders (
     closed_by BIGINT UNSIGNED NULL,
     closed_at DATETIME NULL,
     FOREIGN KEY (asset_id) REFERENCES assets (id),
-    FOREIGN KEY (closed_by) REFERENCES users (id),
+    CONSTRAINT fk_work_orders_closed_by_history FOREIGN KEY (closed_by) REFERENCES users (id) ON DELETE SET NULL,
     UNIQUE (asset_id,due_on)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -703,18 +703,18 @@ CREATE TABLE visits (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     code VARCHAR(48) NOT NULL UNIQUE,
     ticket_id BIGINT UNSIGNED NOT NULL,
-    technician_id BIGINT UNSIGNED NOT NULL,
+    technician_id BIGINT UNSIGNED NULL,
     vehicle_id BIGINT UNSIGNED NULL,
     starts_at DATETIME NOT NULL,
     ends_at DATETIME NOT NULL,
     state VARCHAR(48) NOT NULL,
-    assigned_by BIGINT UNSIGNED NOT NULL,
+    assigned_by BIGINT UNSIGNED NULL,
     assigned_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     dispatched_at DATETIME NULL,
     FOREIGN KEY (ticket_id) REFERENCES tickets (id),
-    FOREIGN KEY (technician_id) REFERENCES technicians (id),
+    CONSTRAINT fk_visits_technician_id_history FOREIGN KEY (technician_id) REFERENCES technicians (id) ON DELETE SET NULL,
     FOREIGN KEY (vehicle_id) REFERENCES assets (id),
-    FOREIGN KEY (assigned_by) REFERENCES users (id),
+    CONSTRAINT fk_visits_assigned_by_history FOREIGN KEY (assigned_by) REFERENCES users (id) ON DELETE SET NULL,
     INDEX (technician_id,starts_at),
     INDEX (vehicle_id,starts_at),
     CHECK (ends_at > starts_at)
@@ -725,10 +725,10 @@ CREATE TABLE service_reports (
     visit_id BIGINT UNSIGNED NOT NULL UNIQUE,
     parts_used TEXT NULL,
     work_result TEXT NOT NULL,
-    submitted_by BIGINT UNSIGNED NOT NULL,
+    submitted_by BIGINT UNSIGNED NULL,
     submitted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (visit_id) REFERENCES visits (id),
-    FOREIGN KEY (submitted_by) REFERENCES users (id)
+    CONSTRAINT fk_service_reports_submitted_by_history FOREIGN KEY (submitted_by) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE report_parts (

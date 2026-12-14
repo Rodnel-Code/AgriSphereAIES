@@ -54,12 +54,14 @@ require __DIR__.'/../app/page.php';
             <div class="flex flex-wrap items-center gap-gutter-sm" role="tablist">
               <button type="button" data-tab="assignment" class="sched-tab px-gutter-md py-1.5 rounded-full bg-sprout-tint text-on-sprout-tint font-label text-label-lg" data-design-text-token="label-lg">Assignment</button>
               <button type="button" data-tab="hr" class="sched-tab px-gutter-md py-1.5 rounded-full bg-deep-moss text-on-deep-moss font-label text-label-lg" data-design-text-token="label-lg">HR Records</button>
+              <button type="button" data-tab="calendar" class="sched-tab action">Assignment Calendar</button>
               <button type="button" data-tab="visits" class="sched-tab px-gutter-md py-1.5 rounded-full bg-deep-moss text-on-deep-moss font-label text-label-lg" data-design-text-token="label-lg">My Visits</button>
             </div>
           </div>
         </section>
 
         <!-- Tab 1: Assignment -->
+        <section id="tabCalendar" hidden class="py-gutter-xl px-page-margin"></section>
         <section id="tabAssignment" class="flex-1 bg-limestone py-gutter-xl px-page-margin">
           <div class="max-w-[1060px] flex flex-col gap-gutter-lg">
             <div id="scheduleQueue"></div>
@@ -263,18 +265,68 @@ function visitLog(visits, manage) {
   return log;
 }
 
+// Calendar dates and the visit log use the same UTC clock.
+function assignmentCalendar(visits, personal) {
+  const panel = $('#tabCalendar');
+  const title = el('h2');
+  title.setAttribute('aria-live', 'polite');
+  const week = el('div', '', 'assignment-week');
+  const events = visits.filter(v => v.state !== 'cancelled');
+  if (!personal) {
+    for (const leave of arr('leave_periods')) {
+      if (leave.state === 'approved') events.push({ ...leave, leave: true });
+    }
+  }
+  events.sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const dateKey = d => d.toISOString().slice(0, 10);
+  const day = 86400000;
+  let monday;
+  function draw(date) {
+    const today = dateKey(new Date());
+    monday = Date.parse(dateKey(date)) - ((date.getUTCDay() + 6) % 7) * day;
+    title.textContent = dateKey(new Date(monday)) + ' to ' + dateKey(new Date(monday + 6 * day)) + ' · UTC';
+    week.replaceChildren();
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday + i * day);
+      const key = dateKey(d);
+      const column = el('section', '', 'assignment-day');
+      if (key === today) column.setAttribute('aria-current', 'date');
+      column.append(el('h3', d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })));
+      for (const event of events) {
+        // Include overnight visits and leave on every day they overlap.
+        if (event.starts_at.slice(0, 10) > key || event.ends_at <= key + ' 00:00:00') continue;
+        const who = personal ? 'My visit' : event.full_name || find('technicians', event.technician_id).full_name || 'Unassigned';
+        const conflict = +event.conflict_flagged && ['assigned', 'started'].includes(event.state);
+        const what = event.leave ? 'Approved leave' : event.ticket + ' · ' + label(event.state);
+        const time = event.starts_at.slice(0, 10) < key ? 'Continues' : event.starts_at.slice(11, 16);
+        const item = btn('', () => popup(what, el('p', who), el('p', event.starts_at + ' – ' + event.ends_at + ' UTC'),
+          el('p', event.vehicle || ''), el('p', conflict ? event.conflict_reason || 'Schedule conflict' : '')), 'assignment-event');
+        item.append(el('strong', time + ' · ' + who), el('span', what));
+        if (conflict) item.append(el('strong', 'Conflict', 'error'));
+        column.append(item);
+      }
+      if (column.children.length === 1) column.append(el('p', 'No assignments'));
+      week.append(column);
+    }
+  }
+  panel.append(title, line(btn('Previous week', () => draw(new Date(monday - 7 * day))),
+    btn('Today', () => draw(new Date())), btn('Next week', () => draw(new Date(monday + 7 * day)))), week);
+  draw(new Date());
+}
+
 async function startPage() {
   if (can('audit')) return summary();
   const hr = can('hr'),
     field = can('field'),
     manage = can('manage');
-  tabs(field ? ['visits'] : hr ? ['hr', 'assignment'] : ['assignment']);
+  tabs(field ? ['visits', 'calendar'] : hr ? ['hr', 'assignment', 'calendar'] : ['assignment', 'calendar']);
   text('#tabAssignment th:last-child', 'Schedule');
   const needed = ['visits'];
   if (!field) needed.push('technicians', 'skills', 'attendance', 'technician_skills', 'leave_periods', 'technician_shifts');
   if (!field && !hr) needed.push('tickets', 'assets');
   await load(needed.join(' '));
   const v = arr('visits');
+  assignmentCalendar(v, field);
   if (!field) {
     schedulingQueue($('#scheduleQueue'), hr, manage, v);
     table(

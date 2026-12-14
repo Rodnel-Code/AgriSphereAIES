@@ -303,6 +303,51 @@ async function startPage() {
   const requestsOnly = arr('registrations')
     .filter(r => !r.user_id && ['pending','rejected'].includes(r.state))
     .map(r => ({...r, request: true, full_name: r.submitted_name, role: r.requested_role, branch_id: r.requested_branch_id}));
+  function removalButton(x) {
+    if (!['deactivated', 'rejected'].includes(x.state)) return null;
+    return btn('Remove Information', async () => {
+      const kind = x.request ? 'request' : 'user';
+      const proof = await api('prepare_removal', {kind}, x.id);
+      const warning = el('p', "Warning: Proceeding with this action will permanently delete this user's information, and all associated employee records will be gone. This action cannot be undone.", 'removal-warning');
+      warning.setAttribute('role', 'alert');
+      const confirm = btn('Confirm Removal (5s)', async () => {
+        if (confirm.disabled || performance.now() < readyAt) return;
+        confirm.disabled = true;
+        confirm.textContent = 'Removing...';
+        try {
+          await api('remove_information', {kind, ...proof}, x.id);
+        } catch (error) {
+          confirm.textContent = 'Confirm Removal';
+          confirm.disabled = false;
+          throw error;
+        }
+        modal.close();
+        await render('10', 'users');
+        notify('Information permanently removed.');
+      }, 'action remove-info');
+      confirm.disabled = true;
+      const cancel = btn('Cancel', () => modal.close());
+      modal.replaceChildren(el('h2', 'Remove Information'), el('strong', x.full_name + ' / ' + x.employee_no),
+        warning, line(cancel, confirm));
+      modal.showModal();
+      cancel.focus();
+      const readyAt = performance.now() + 5000;
+      let timeout;
+      function countdown() {
+        if (!modal.open || !modal.contains(confirm)) return;
+        const left = Math.max(0, Math.ceil((readyAt - performance.now()) / 1000));
+        confirm.textContent = left ? 'Confirm Removal (' + left + 's)' : 'Confirm Removal';
+        confirm.disabled = left > 0;
+        if (left) timeout = setTimeout(countdown, 1000);
+      }
+      modal.addEventListener('close', () => {
+        clearTimeout(timeout);
+        confirm.disabled = true;
+        confirm.textContent = 'Confirm Removal (5s)';
+      }, {once:true});
+      countdown();
+    }, 'action remove-info');
+  }
   function draw() {
     table(
       0,
@@ -320,11 +365,12 @@ async function startPage() {
           x.role + ' · ' + name('branches', x.branch_id),
           badge(x.state),
           x.request ? (x.state === 'rejected'
-            ? btn('Reopen request', () => popup('Return request to pending review?',
+            ? line(removalButton(x), btn('Reopen request', () => popup('Return request to pending review?',
                 el('p', x.full_name + ' / ' + x.employee_no),
                 el('p', 'Only approval adds the employee to Reference Data and enables sign-in.'),
-                act('Return to pending', 'reopen_request', x.id)))
+                act('Return to pending', 'reopen_request', x.id))))
             : 'Awaiting admin review') : line(
+            removalButton(x),
             x.state === 'locked' && act('Unlock', 'unlock', x.id),
             x.state === 'deactivated' && btn('Reactivate', () =>
               popup('Reactivate ' + x.full_name + '?',

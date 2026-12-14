@@ -129,6 +129,25 @@ function readResource(string $name,int $id): mixed {
         $filter['state']=$_GET['state'];
     }
     $offset=$id?0:max(0,(int)($_GET['offset']??0));
+    // Filter movements by the balance's branch before paging.
+    if($name==='stock_movements'){
+        global $db;
+        $sql="SELECT m.*, s.branch_id, b.id AS batch_id, b.batch_no, p.name AS product, p.unit
+              FROM stock_movements m
+              JOIN stock_balances s ON s.id=m.balance_id
+              JOIN receipts r ON r.id=s.receipt_id
+              JOIN batches b ON b.id=r.batch_id
+              JOIN products p ON p.id=b.product_id WHERE 1=1";
+        $args=[];
+        if(!$allBranches){ $sql.=" AND s.branch_id=?"; $args[]=$b; }
+        if($id){ $sql.=" AND m.id=?"; $args[]=$id; }
+        $stmt=$db->prepare($sql." ORDER BY m.occurred_at DESC, m.id DESC LIMIT 100 OFFSET ".$offset);
+        $stmt->execute($args);
+        if(!$id) return $stmt->fetchAll();
+        $row=$stmt->fetch();
+        check((bool)$row,'Record unavailable',404);
+        return $row;
+    }
     $out=[];
     $dbPaged=!$id && in_array($name,['sales_orders','purchase_requests','purchase_orders','receipts','complaints','assets','transfers','audit_events'],true);
     $queryOpts=['sort'=>['id'=>-1]]+($dbPaged?['skip'=>$offset,'limit'=>100]:[]);
@@ -178,7 +197,7 @@ function readResource(string $name,int $id): mixed {
             }
             break;
         case 'sold_units': $x=saleInfo($x); $scope=$x['branch_id'];break;
-        case 'stock_movements': case 'reservations':
+        case 'reservations':
             $s=must('stock_balances',$x['balance_id']);
             $scope=$s['branch_id'];
             $x['batch_id']=must('receipts',$s['receipt_id'])['batch_id'];break;
@@ -210,7 +229,7 @@ function readResource(string $name,int $id): mixed {
             $scope=must('tickets',$x['ticket_id'])['branch_id'];break;
         case 'visits': case 'service_reports':
             $v=$name==='visits'?$x:must('visits',$x['visit_id']);
-            if(can('field')&&must('technicians',$v['technician_id'])['employee_id']!==$user['employee_id']) continue 2;
+            if(can('field')&&(!$v['technician_id']||must('technicians',$v['technician_id'])['employee_id']!==$user['employee_id'])) continue 2;
             $t=must('tickets',$v['ticket_id']);
             $scope=$t['branch_id'];
             $x+=['ticket'=>$t['code'],'customer'=>must('customers',$t['customer_id'])['name'],

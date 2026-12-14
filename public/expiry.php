@@ -55,7 +55,12 @@ require __DIR__.'/../app/page.php';
           </div>
         </section>
 
-        <section class="flex-1 bg-limestone py-gutter-xl px-page-margin">
+        <div class="batch-tabs px-page-margin" role="tablist" aria-label="Batch views">
+          <button type="button" role="tab" class="action" data-tab="monitor">Expiry Monitoring</button>
+          <button type="button" role="tab" class="action" data-tab="issuance" hidden>Batch Issuance</button>
+          <button type="button" role="tab" class="action" data-tab="history" hidden>Movement History</button>
+        </div>
+        <section id="tabMonitor" class="flex-1 bg-limestone py-gutter-xl px-page-margin">
           <div class="max-w-[1060px] flex flex-col gap-gutter-lg">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
               <!-- Batch Table -->
@@ -79,6 +84,17 @@ require __DIR__.'/../app/page.php';
             </div>
           </div>
         </section>
+        <section id="tabIssuance" hidden class="batch-panel px-page-margin">
+          <h2>Batch Issuance</h2>
+          <p>Request a branch transfer to reserve available stock. Dispatch it below when the goods leave your branch.</p>
+          <div class="table-results"><div class="overflow-x-auto"><table class="w-full text-left"></table></div></div>
+          <h2>Awaiting dispatch</h2>
+          <div class="table-results"><div class="overflow-x-auto"><table class="w-full text-left"></table></div></div>
+        </section>
+        <section id="tabHistory" hidden class="batch-panel px-page-margin">
+          <h2>Movement History</h2>
+          <div class="table-results"><div class="overflow-x-auto"><table class="w-full text-left"></table></div></div>
+        </section>
       </main>
     </div>
 
@@ -92,11 +108,54 @@ require __DIR__.'/../app/page.php';
 require __DIR__.'/../app/ui.php';
 require __DIR__.'/../app/navigation.php';
 ?>
+function batchTable(index, headings, rows) {
+  const header = all('main table')[index].createTHead().insertRow();
+  for (const heading of headings) header.append(el('th', heading));
+  table(index, rows);
+}
+
+function issuance() {
+  const destinations = active('branches').filter(b => b.id != me.scope_branch);
+  const batches = new Map();
+  for (const lot of arr('stock')) {
+    if (+lot.available <= 0) continue;
+    const batch = batches.get(lot.batch_id) || { ...lot, total: 0 };
+    batch.total += Math.round(+lot.available * 1000);
+    batches.set(lot.batch_id, batch);
+  }
+  batchTable(1, ['Batch', 'Product', 'Expiry', 'Available', 'Action'], [...batches.values()].map(b => [
+    b.batch_no, b.name, b.expiry_on, b.total / 1000 + ' ' + b.unit,
+    destinations.length ? btn('Request transfer', () => {
+      edit('Reserve ' + b.batch_no + ' · ' + b.name, { destination_id: destinations, qty: 'qty' },
+        data => save('transfer', { ...data, batch_id: b.batch_id }));
+      const qty = modal.querySelector('[name=qty]');
+      modal.querySelector('form button').textContent = 'Reserve stock';
+      qty.min = '.001';
+      qty.max = b.total / 1000;
+    }) : 'No other active branch',
+  ]));
+  const pending = arr('transfers').filter(t => t.source_id == me.scope_branch && t.state === 'requested');
+  batchTable(2, ['Reference', 'Batch', 'Destination', 'Quantity', 'Action'], pending.map(t => [
+    t.code, arr('stock').find(s => s.batch_id == t.batch_id)?.batch_no || t.batch_id,
+    name('branches', t.destination_id), t.qty,
+    btn('Dispatch', () => popup('Dispatch ' + t.code + '?',
+      el('p', 'This will issue the reserved stock to ' + name('branches', t.destination_id) + '.'),
+      act('Confirm dispatch', 'send_transfer', t.id))),
+  ]));
+}
+
 async function startPage() {
   if (can('audit')) return summary();
   await load('stock products');
+  const warehouse = can('warehouse');
+  const history = can('warehouse overview');
+  const views = ['monitor'];
+  if (warehouse) views.push('issuance');
+  if (history) views.push('history');
+  tabs(views);
   const canIssue = can('stock service overview');
   const near = arr('stock').filter((x) => x.expiry_on).sort((a,b) => a.expiry_on.localeCompare(b.expiry_on));
+  text('main section:first-child span', 'Near expiry · ' + (stats.near_expiry ?? 0));
   table(0, near.map((x) => [
     x.batch_no,
     name('products', x.product_id),
@@ -108,6 +167,18 @@ async function startPage() {
       await render('04');
     }),
   ]));
+  if (warehouse) {
+    await load('transfers');
+    issuance();
+  }
+  if (history) {
+    await load('stock_movements');
+    batchTable(3, ['Date (UTC)', 'Branch', 'Batch', 'Product', 'Movement', 'Quantity', 'Reference'],
+      arr('stock_movements').map(m => [
+        m.occurred_at, name('branches', m.branch_id), m.batch_no, m.product,
+        label(m.event_type.replace(/_(in|out)$/, '')) + ' · ' + m.direction, m.qty + ' ' + m.unit, m.event_key,
+      ]));
+  }
 }
 
 run(() => render(currentPage, new URLSearchParams(location.search).get('tab')));

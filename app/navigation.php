@@ -1,14 +1,14 @@
 // Menu title, icon and allowed permissions for each page.
 const modules = {
   '03': ['Dashboard', 'dashboard', '*'],
-  '04': ['Order & Inventory', 'inventory_2', 'stock service overview'],
+  '04': ['Orders & Inventory', 'inventory_2', 'stock service overview'],
   '05': ['Repair & Warranty', 'build', 'service manage field overview'],
-  '06': ['Technician Scheduling', 'engineering', 'manage hr field overview'],
-  '07': ['Procurement & Receiving', 'local_shipping', 'buy warehouse inspect overview'],
-  '08': ['Quality & Batches', 'verified', 'inspect warehouse service overview'],
+  '06': ['Technician Schedule', 'engineering', 'manage hr field overview'],
+  '07': ['Procurement', 'local_shipping', 'buy warehouse inspect overview'],
+  '08': ['Quality & Complaints', 'verified', 'inspect warehouse service overview'],
   '11': ['Batch & Expiry', 'schedule', 'inspect warehouse overview'],
   '09': ['Asset Maintenance', 'agriculture', 'maintain overview'],
-  10: ['Admin & Audit', 'admin_panel_settings', 'admin audit'],
+  10: ['Administration', 'admin_panel_settings', 'admin audit'],
 };
 function shell() {
   const order = me.role === 'admin' ? ['03', '10', '04', '05', '06', '07', '08', '11', '09'] : null;

@@ -73,6 +73,10 @@ function dispatchRequest(): mixed {
     }
     if($method==='POST' && in_array($resource,['register','login','forgot','verify','recover','help'],true)) return publicAuth($resource);
     authenticate();
+    if($method==='POST' && in_array($resource,['prepare_removal','remove_information'],true)){
+        require_once __DIR__.'/../app/remove-information.php';
+        return removeInformation($resource,$id);
+    }
     if($method==='GET' && $resource==='session'){
         global $session;
         return ['scope'=>$session['scope'],'me'=>$session['scope']==='full'?readResource('me',0):null];

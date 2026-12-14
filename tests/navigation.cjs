@@ -34,9 +34,25 @@ const roles={
    await click('#loginSubmitBtn');
    const expected=codes.match(/../g);
    assert.equal(await p.locator('aside nav a').count(),expected.length+1,role);
+   if(role==='manager'){
+     await p.goto(base+'scheduling.php'); await wait();
+     await click('[data-tab="calendar"]');
+     assert.equal(await p.locator('.assignment-day').count(),7);
+     const week=await p.innerText('#tabCalendar h2');
+     await click('#tabCalendar button:has-text("Next week")');
+     assert.notEqual(await p.innerText('#tabCalendar h2'),week);
+     await click('#tabCalendar button:has-text("Today")');
+     assert.equal(await p.innerText('#tabCalendar h2'),week);
+     await p.goto(base+'dashboard.php'); await wait();
+   }
    if(role==='warehouse'){
      await p.goto(base+'expiry.php'); await wait();
-     assert.equal(await p.locator('main th').count(),6);
+     assert.equal(await p.locator('#tabMonitor th').count(),6);
+     await click('[data-tab="history"]');
+     assert.equal(await p.locator('#tabHistory th').count(),7);
+     await click('[data-tab="issuance"]');
+     assert(await p.locator('#tabIssuance').isVisible());
+     await click('[data-tab="monitor"]');
      assert.equal(await p.locator('#passBatchBtn').count(),0);
      await click('button:has-text("Issue earliest first") >> nth=0');
      assert.equal(await p.locator('#ordProduct option:checked').textContent(),'Machine');

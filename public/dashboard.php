@@ -974,14 +974,14 @@ function startPage() {
   const container = $('main section:last-child > div') || $('main section:last-child');
   if (container && can('overview')) {
     const summaryDefs = [
-      ['Order & Inventory', (stats.recent_sales ?? 0) + ' orders (' + (stats.orders ?? 0) + ' pending)', (stats.transfers ?? 0) + ' transfers awaiting confirmation', '04'],
+      ['Orders & Inventory', (stats.recent_sales ?? 0) + ' orders (' + (stats.orders ?? 0) + ' pending)', (stats.transfers ?? 0) + ' transfers awaiting confirmation', '04'],
       ['Repair & Warranty', String(stats.tickets_total ?? 0), (stats.repairs ?? 0) + ' unresolved requests', '05'],
-      ['Technician Scheduling', String(stats.conflicts ?? 0), 'Conflicting schedules flagged', '06'],
+      ['Technician Schedule', String(stats.conflicts ?? 0), 'Conflicting schedules flagged', '06'],
       ['Procurement', String(stats.requests ?? 0), 'Urgent procurement requests', '07'],
       ['Quality & Complaints', String(stats.complaints ?? 0), 'Open quality complaints', '08'],
-      ['Batch & Expiry Control', String(stats.near_expiry ?? 0), 'Batches nearing expiration', '11'],
+      ['Batch & Expiry', String(stats.near_expiry ?? 0), 'Batches nearing expiration', '11'],
       ['Asset Maintenance', String(stats.overdue ?? 0), 'Overdue maintenance activities', '09'],
-      ['User Access & Audit', (stats.roles_count ?? 0) + ' roles · ' + (stats.audit ?? 0) + ' logs', 'Roles & activity audit trail', '10', 'audit'],
+      ['Administration', (stats.roles_count ?? 0) + ' roles · ' + (stats.audit ?? 0) + ' logs', 'Roles & activity audit trail', '10', 'audit'],
     ];
     const sec = el('div', '', 'flex flex-col gap-3 mt-6');
     sec.id = 'operationsDashboardCards';

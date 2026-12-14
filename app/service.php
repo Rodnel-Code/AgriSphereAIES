@@ -119,6 +119,7 @@ function serviceAction(string $action,int $id): array {
         permit($action==='unassign'?'manage':'field');
         $v=must('visits',$id);
         must('tickets',['id'=>$v['ticket_id'],'branch_id'=>$b]);
+        check($v['technician_id']!==null,'This visit no longer has a technician.',409);
         $v['employee_id']=must('technicians',$v['technician_id'])['employee_id'];
         inState($v,$action==='report'?'started':'assigned');
         if($action==='unassign'){
