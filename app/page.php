@@ -58,6 +58,14 @@ try {
         }
     }
     $profile = $level === 'full' ? readResource('me', 0) : null;
+    // Paint the navigation immediately while the larger dashboard bundle loads.
+    if ($profile && $page >= '03') {
+        $place = must('branches', $profile['scope_branch']);
+        $headerData = [
+            'branch' => array_intersect_key($place, array_flip(['id','code','name'])),
+            'unread' => countRows('notifications', ['user_id'=>uid(),'read_at'=>null])
+        ];
+    }
     $db->commit();
 } catch (Throwable $error) {
     if (isset($db) && $db->inTransaction()) $db->rollBack();

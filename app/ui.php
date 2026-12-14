@@ -52,7 +52,8 @@ function notify(msg, bad = false) {
 async function run(fn) {
   if (busy) return;
   busy = true;
-  progress.hidden = false;
+  // Short transitions don't need a flashing progress toast.
+  const loadingTimer = setTimeout(() => { progress.hidden = false; }, 350);
   root.inert = true;
   modal.inert = true;
   try {
@@ -61,6 +62,7 @@ async function run(fn) {
     notify(e.message, true);
   } finally {
     busy = false;
+    clearTimeout(loadingTimer);
     progress.hidden = true;
     root.inert = false;
     modal.inert = false;
@@ -274,6 +276,15 @@ async function save(r, data = {}, id, method = 'POST') {
   const result = await api(r, data, id, method);
   modal.close();
   await render(screen, tab);
+  if (r === 'reactivate') return notify('Account reactivated. The user can sign in again.');
+  if (r === 'reopen_request') return notify('Request returned to pending review.');
+  if (r === 'reject') return notify('Request rejected. No login created.');
+  if (r === 'approve') {
+    const visible = arr('users').some(u => u.id === result.id);
+    if (!visible) return notify('Approval saved. Refresh Users to confirm the account.', true);
+    const sent = result.mail_status === 'accepted';
+    return notify('Account approved and listed in Users.' + (sent ? ' Email sent.' : ' Notification email was not sent.'), !sent);
+  }
   if (result.temporary_password)
     popup(
       'Temporary password · 24 hours',
@@ -294,6 +305,54 @@ async function save(r, data = {}, id, method = 'POST') {
 const pages = <?= json_encode($pages, JSON_THROW_ON_ERROR) ?>;
 const currentPage = '<?= $page ?>';
 let original;
+const headerData = <?= json_encode($headerData ?? null, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const frameEase = 'cubic-bezier(0.16, 1, 0.3, 1)';
+let navigating = false;
+
+async function leaveFrame() {
+  const main = $('main', root);
+  if (!main || !root.classList.contains('page-ready')) return;
+  if (!reducedMotion.matches && main.animate) {
+    const fade = main.animate([{opacity: getComputedStyle(main).opacity}, {opacity: 0}],
+      {duration: 150, easing: frameEase});
+    await fade.finished.catch(() => {});
+  }
+  main.style.opacity = '0';
+}
+function enterFrame() {
+  const main = $('main', root);
+  if (!main) return;
+  main.style.opacity = '';
+  if (reducedMotion.matches || !main.animate) return;
+  main.animate([
+    {opacity: 0, transform: 'translateY(8px)'},
+    {opacity: 1, transform: 'translateY(0)'}
+  ], {duration: 220, easing: frameEase});
+}
+
+async function openPage(url) {
+  if (navigating) return;
+  navigating = true;
+  modal.close();
+  await leaveFrame();
+  window.location.assign(url);
+}
+
+// Include regular PHP links, but leave downloads, anchors and new tabs alone.
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('a[href]');
+  if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey ||
+      event.altKey || event.shiftKey || link.target || link.hasAttribute('download')) return;
+  if (!Object.values(pages).includes(link.getAttribute('href'))) return;
+  event.preventDefault();
+  run(() => openPage(link.href));
+});
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted) return;
+  navigating = false;
+  enterFrame();
+});
 
 // Navigate to a PHP page, or rebuild this page after a save.
 async function render(k, target) {
@@ -301,24 +360,39 @@ async function render(k, target) {
     const url = new URL(pages[k], window.location.href);
     if (target) url.searchParams.set('tab', target);
     if (branch && me) url.searchParams.set('branch', branch);
-    window.location.assign(url);
-    return;
+    return openPage(url);
   }
+  if (original) await leaveFrame();
   screen = k;
   tab = target;
+  const previousBranch = find('branches', me?.scope_branch);
   cache = {};
   clearInterval(timer);
   modal.close();
+  const skeleton = $('#page-skeleton');
+  root.setAttribute('aria-busy', 'true');
+  skeleton.classList.toggle('sk-collapsed', ss.sidebarCollapsed === '1');
+  skeleton.hidden = false;
   root.classList.remove('page-ready');
   if (original) root.replaceChildren(...original.cloneNode(true).children);
   else original = root.cloneNode(true);
-  root.style.visibility = 'hidden';
+  root.style.visibility = '';
   try {
+    let updateBell;
+    if (k >= '03') {
+      cache.branches = [previousBranch.id ? previousBranch : headerData.branch];
+      stats = {unread: stats?.unread ?? headerData.unread};
+      updateBell = shell();
+    }
+    const main = $('main', root);
+    const header = $('header', root);
+    skeleton.style.setProperty('--sk-top', header.offsetHeight + 'px');
+    skeleton.style.setProperty('--sk-left', k >= '03' ? main.offsetLeft + 'px' : '0px');
     if (k >= '03') {
       const data = await api('bundle&keys=branches,dashboard');
       cache.branches = data.branches;
       stats = data.dashboard;
-      shell();
+      updateBell(stats.unread);
     }
     await startPage();
     if (ss.pageMessage) {
@@ -327,7 +401,7 @@ async function render(k, target) {
     }
   } catch (e) {
     if (screen === k)
-      root.replaceChildren(
+      ($('main', root) || root).replaceChildren(
         line(
           el('p', e.message),
           btn('Retry', () => render(k, target)),
@@ -336,9 +410,14 @@ async function render(k, target) {
       );
     throw e;
   } finally {
+    skeleton.hidden = true;
     root.style.visibility = '';
-    root.classList.add('page-ready');
-    window.scrollTo(0, 0);
+    root.setAttribute('aria-busy', 'false');
+    if (!navigating) {
+      root.classList.add('page-ready');
+      window.scrollTo(0, 0);
+      enterFrame();
+    }
   }
 }
 async function logout() {

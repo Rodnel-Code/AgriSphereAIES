@@ -1169,8 +1169,6 @@ main.auth-grid {
   to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #root.page-ready { animation: aies-fade 220ms ease-out; }
-  #root.page-ready :is(article, .repair-kpi-card, tbody tr, .visit-row, .complaint-row),
   #modal[open], .more-menu:not([hidden]), .repair-drawer:not([hidden]),
   #policyDrawer:not([hidden]) { animation: aies-rise 240ms ease-out; }
   #modal[open]::backdrop { animation: aies-fade 220ms ease-out; }
@@ -1274,4 +1272,59 @@ main.auth-grid {
     padding: 14px 4px 4px;
   }
   .login-brand { max-width: 100%; }
+}
+
+/* Keep the full name readable beside the dashboard controls. */
+#root header .system-name {
+  display: block !important;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+@media (max-width: 1100px) {
+  #root header .system-name { font-size: 17px; }
+  #root header:has(.system-name) .account span:last-child { display: none; }
+}
+@media (max-width: 760px) {
+  #root > div:has(aside nav) > header:has(.system-name),
+  #root > div:has(aside nav) > header:has(.system-name) > div {
+    height: auto;
+    min-height: 64px;
+  }
+  #root header:has(.system-name) > div {
+    flex-wrap: wrap;
+    padding: 6px 0;
+  }
+  #root header:has(.system-name) > div > div:first-of-type {
+    order: -1;
+    flex: 1 0 100%;
+    gap: 8px;
+  }
+  #root header .system-name { font-size: 16px; white-space: normal; }
+}
+
+/* Notification inbox */
+.notice-list { display: grid; gap: 8px; max-height: 55vh; overflow-y: auto; }
+.notice-list .notice-item {
+  display: grid; gap: 4px; width: 100%; text-align: left;
+  padding: 12px 14px; border-radius: 10px; background: #f3f4eb;
+  white-space: normal; overflow-wrap: anywhere; cursor: pointer;
+}
+.notice-list .notice-item.unread { background: #e6efcf; }
+.notice-list .notice-item:hover { background: #d7e9ab; }
+.notice-list small { opacity: .75; }
+#tabUsers [tabindex="-1"]:focus { outline: 2px solid #526833; outline-offset: 2px; }
+
+/* Keep the page chrome stationary and reserve scrollbar space across frames. */
+html { scrollbar-gutter: stable; }
+@supports not (scrollbar-gutter: stable) { html { overflow-y: scroll; } }
+#root[aria-busy="true"] main { visibility: hidden; }
+#root[aria-busy="true"] aside { transition: none !important; }
+#page-skeleton:not([hidden]) {
+  inset: var(--sk-top, 64px) 0 0 var(--sk-left, 0px);
+}
+#page-skeleton .sk-top, #page-skeleton .sk-nav { display: none; }
+#page-skeleton .sk-shell { grid-template-columns: minmax(0, 1fr); }
+#page-skeleton .sk-center { height: 100%; }
+@media (max-width: 900px) {
+  #page-skeleton:not([hidden]) { left: 0; }
 }

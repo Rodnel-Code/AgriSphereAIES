@@ -31,6 +31,17 @@ try {
     $db=connect();
     $permissions=[];
     $db->beginTransaction();
+    // Lock this branch before any reads so simultaneous submissions see committed IDs.
+    if($method==='POST' && $resource==='register'){
+        $lock=$db->prepare('SELECT id FROM branches WHERE id=? FOR UPDATE');
+        $lock->execute([val('branch_id','id')]);
+        $lock->closeCursor();
+    }
+    if($method==='POST' && in_array($resource,['approve','reject','reopen_request'],true)){
+        $lock=$db->prepare('SELECT id FROM registrations WHERE id=? FOR UPDATE');
+        $lock->execute([$id]);
+        $lock->closeCursor();
+    }
     $result=dispatchRequest();
     $db->commit();
     $encoded=json_encode(['data'=>deliverPending($result)],JSON_THROW_ON_ERROR);
@@ -52,9 +63,14 @@ try {
 }
 function dispatchRequest(): mixed {
     global $method,$resource,$id;
-    if($method==='GET' && $resource==='options') return [
-        'roles'=>many('roles',['privileged'=>0],['projection'=>['id'=>1,'name'=>1]]),
-        'branches'=>many('branches',['active'=>1],['projection'=>['id'=>1,'name'=>1,'code'=>1]])];
+    if($method==='GET' && $resource==='options'){
+        $branches=many('branches',['active'=>1],['projection'=>['id'=>1,'name'=>1,'code'=>1]]);
+        $options=['roles'=>many('roles',['privileged'=>0],['projection'=>['id'=>1,'name'=>1]])];
+        if(isset($_GET['registration'])){
+            $branches=registrationBranches($branches);
+        }
+        return $options+['branches'=>$branches];
+    }
     if($method==='POST' && in_array($resource,['register','login','forgot','verify','recover','help'],true)) return publicAuth($resource);
     authenticate();
     if($method==='GET' && $resource==='session'){
@@ -72,7 +88,7 @@ function dispatchRequest(): mixed {
         return $data;
     }
     if($method==='GET') return readResource($resource,$id);
-    if($method==='POST' && in_array($resource,['logout','password','codes','ack','approve','reject','unlock','deactivate','role','temporary','create_user','resend_account'],true)) return accountAction($resource,$id);
+    if($method==='POST' && in_array($resource,['logout','password','codes','ack','approve','reject','reopen_request','unlock','deactivate','reactivate','role','temporary','create_user','resend_account'],true)) return accountAction($resource,$id);
     $result=writeResource($resource,$id,$method);
     audit($method.'_'.$resource,$result['id']??($id?:null));
     return $result;

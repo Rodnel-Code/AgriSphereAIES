@@ -106,30 +106,53 @@ function shell() {
   }
   profile.append(avatar, el('span', me.work_email));
   profile.setAttribute('aria-label', 'Account menu');
-  const bell = btn(
-    '',
-    async () => {
-      cache.notifications = null;
-      await load('notifications');
-      popup(
-        'Notifications',
-        btn('Mark all read', () => save('read_all')),
-        ...(arr('notifications').length
-          ? arr('notifications').map((n) => {
-            const k = n.screen.slice(-2);
-            return entries.some(([key]) => key === k)
-              ? btn(n.title + ' · ' + n.message, () => render(k))
-              : el('p', n.title + ' · ' + n.message);
-          })
-          : [el('p', 'No notifications.')]),
-      );
-    },
-    'line',
-  );
-  bell.append(el('span', 'notifications', 'material-symbols-outlined'), el('span', stats.unread, 'status'));
+  const counter = el('span', stats.unread, 'status');
+  const bell = btn('', async () => {
+    cache.notifications = null;
+    await load('notifications');
+    const items = arr('notifications').sort((a,b) => Number(!!a.read_at) - Number(!!b.read_at));
+    updateCount(items.filter(n => !n.read_at).length);
+    const list = el('div', '', 'notice-list');
+    if (!items.length) list.append(el('p', 'No notifications.'));
+    for (const n of items) {
+      const item = btn('', async () => {
+        if (!n.read_at) {
+          await api('read_notice', {}, n.id);
+          n.read_at = true;
+          updateCount(Math.max(0, stats.unread - 1));
+        }
+        modal.close();
+        const key = n.screen.slice(-2);
+        if (!entries.some(([page]) => page === key)) return;
+        if (key === '10' && can('admin')) {
+          ss.adminNotice = n.screen + ':' + n.record_key;
+          await render('10', 'users');
+        } else await render(key);
+      }, 'notice-item');
+      item.classList.toggle('unread', !n.read_at);
+      item.append(el('strong', (n.read_at ? '' : 'Unread ? ') + n.title),
+                  el('span', n.message), el('small', n.created_at + ' UTC'));
+      list.append(item);
+    }
+    const mark = btn('Mark all read', async () => {
+      await api('read_all', {});
+      updateCount(0);
+      modal.close();
+    });
+    mark.disabled = !stats.unread;
+    popup('Notifications', mark, list);
+  }, 'line');
+  function updateCount(value) {
+    stats.unread = value;
+    counter.textContent = value;
+    bell.setAttribute('aria-label', 'Notifications, ' + value + ' unread');
+  }
+  counter.setAttribute('aria-live', 'polite');
+  bell.append(el('span', 'notifications', 'material-symbols-outlined'), counter);
+  updateCount(stats.unread);
   head.replaceChildren(
     btn(
-      location.code || 'Branch',
+      me.role === 'admin' ? 'ADMIN' : location.code || 'Branch',
       () =>
         popup(
           'Select branch',
@@ -144,7 +167,19 @@ function shell() {
   );
   const clock = all('aside span').find((x) => /^\d\d:\d\d$/.test(x.textContent.trim()));
   const expires = Date.now() + 1800000;
+  let checking = false;
+  let nextCheck = Date.now() + 30000;
   function tick() {
+    if (can('admin') && !document.hidden && !busy && !checking && Date.now() >= nextCheck) {
+      nextCheck = Date.now() + 30000;
+      checking = true;
+      api('notification_count').then(value => {
+        if (bell.isConnected && !busy) updateCount(value.unread);
+      }).catch(() => {
+        // Keep the last count when offline. The next tick will retry.
+        nextCheck = Date.now() + 30000;
+      }).finally(() => { checking = false; });
+    }
     const s = Math.max(0, Math.ceil((expires - Date.now()) / 1000));
     if (clock)
       clock.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
@@ -156,6 +191,7 @@ function shell() {
   }
   tick();
   timer = setInterval(tick, 1000);
+  return updateCount;
 }
 async function switchBranch(id) {
   let old = branch;
@@ -184,7 +220,12 @@ function tabs(allowed) {
       show('#tab' + value[0].toUpperCase() + value.slice(1), value === key);
     }
   }
-  for (const b of buttons) click(b, () => select(b.dataset.tab));
+  for (const b of buttons) click(b, async () => {
+    if (tab === b.dataset.tab) return;
+    await leaveFrame();
+    select(b.dataset.tab);
+    enterFrame();
+  });
   select(allowed.includes(tab) ? tab : allowed[0]);
 }
 function formFields(s) {

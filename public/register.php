@@ -6,15 +6,18 @@ require __DIR__.'/../app/page.php';
 <!doctype html>
 <html lang="en">
 <head>
+  <link rel="icon" type="image/png" href="assets/images/favicon.png?v=leaf1">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AgriSphere Integrated Enterprise System</title>
   <link rel="stylesheet" href="assets/theme.css">
   <link rel="stylesheet" href="assets/app.css">
   <link rel="stylesheet" href="assets/screens.css">
+  <link rel="stylesheet" href="assets/skeleton.css?v=light2">
 </head>
 <body class="bg-limestone text-on-limestone font-body antialiased selection:bg-sprout-tint selection:text-on-sprout-tint">
-  <div id="root" data-screen="02" style="visibility:hidden">
+  <?php require __DIR__.'/../app/skeleton.php'; ?>
+  <div id="root" aria-busy="true" data-screen="02" style="visibility:hidden">
 <div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
     <!-- Top Editorial Band (matches SCR-01 shell) -->
@@ -47,7 +50,7 @@ require __DIR__.'/../app/page.php';
                 <label for="fullName" class="font-label text-label-lg text-on-limestone" data-design-text-token="label-lg">
                   Full name <span class="text-light-error" aria-hidden="true">*</span>
                 </label>
-                <input id="fullName" name="fullName" type="text" autocomplete="name" placeholder="Enter your full name" class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-on-limestone placeholder:text-light-on-surface-variant focus:border-deep-moss focus:ring-0">
+                <input id="fullName" required name="fullName" type="text" autocomplete="name" placeholder="Enter your full name" class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-body text-body-md text-on-limestone placeholder:text-light-on-surface-variant focus:border-deep-moss focus:ring-0">
                 <span id="errFullName" hidden="" class="font-body text-body-sm text-light-error" data-design-text-token="body-sm">Full name is required.</span>
               </div>
 
@@ -56,8 +59,8 @@ require __DIR__.'/../app/page.php';
                 <label for="employeeId" class="font-label text-label-lg text-on-limestone" data-design-text-token="label-lg">
                   Employee ID <span class="text-light-error" aria-hidden="true">*</span>
                 </label>
-                <input id="employeeId" name="employeeId" type="text" placeholder="e.g. EMP-001" class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md text-on-limestone placeholder:text-light-on-surface-variant focus:border-deep-moss focus:ring-0">
-                <span id="errEmployeeId" hidden="" class="font-body text-body-sm text-light-error" data-design-text-token="body-sm">Enter a unique Employee ID.</span>
+                <input id="employeeId" name="employeeId" type="text" readonly required aria-readonly="true" placeholder="Select your branch first" class="w-full px-3 py-2.5 bg-light-surface-container-lowest border border-light-outline-variant rounded font-mono text-mono-md text-on-limestone placeholder:text-light-on-surface-variant focus:border-deep-moss focus:ring-0">
+                <span id="errEmployeeId" hidden="" class="font-body text-body-sm text-light-error" data-design-text-token="body-sm">Employee ID is assigned by branch.</span>
               </div>
             </div>
 
@@ -140,7 +143,7 @@ require __DIR__.'/../app/page.php';
 
               <button type="submit" id="submitRegBtn" class="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-2.5 bg-deep-moss text-on-deep-moss hover:bg-moss-olive disabled:opacity-60 rounded font-label text-label-lg transition-colors duration-[120ms] ease-out">
                 <span class="material-symbols-outlined text-[18px]">person_add</span>
-                <span id="submitRegLabel" data-design-text-token="label-lg">Submit Request</span>
+                <span id="submitRegLabel" aria-live="polite" data-design-text-token="label-lg">Submit Request</span>
               </button>
             </div>
           </form>
@@ -164,13 +167,32 @@ require __DIR__.'/../app/auth-form.php';
 ?>
 async function startPage() {
   const { f } = prepareForm(currentPage);
-  const o = await api('options');
+  const number = $('#employeeId');
+  const locationField = $('#branch');
+  let o = await api('options&registration=1');
+  function assignEmployeeId() {
+    const selected = o.branches.find(b => Number(b.id) === Number(locationField.value));
+    number.value = selected?.employee_no || '';
+    locationField.setCustomValidity(selected && !number.value ? 'No employee IDs available for this branch. Contact an administrator.' : '');
+  }
   options($('#requestedRole'), o.roles, 'Select role');
   options($('#branch'), o.branches, 'Select branch');
+  locationField.onchange = assignEmployeeId;
+  assignEmployeeId();
   submit(f, async () => {
-    await api('register', {
+    if (!number.value) throw Error('Select your branch to receive an employee ID.');
+    const status = $('#submitRegLabel');
+    // Show the pending request immediately, and remove the preview on failure.
+    const branch = $('#branch').selectedOptions[0].textContent;
+    const summary = el('p', 'Request: ' + [number.value, $('#fullName').value.trim(), branch].join(' / ') + ' - Pending review', 'font-body text-body-sm');
+    summary.setAttribute('role', 'status');
+    $('#submitRegBtn').parentElement.before(summary);
+    status.textContent = 'Submitting request...';
+    try {
+      const result = await api('register', {
         full_name: $('#fullName').value,
-        employee_no: $('#employeeId').value,
+        employee_no: number.value,
+        employee_token: o.branches.find(b => Number(b.id) === Number(locationField.value)).employee_token,
         work_email: $('#workEmail').value,
         username: $('#username').value,
         password: $('#password').value,
@@ -178,7 +200,18 @@ async function startPage() {
         role_id: +$('#requestedRole').value,
         branch_id: +$('#branch').value,
       });
-    ss.pageMessage = 'Request submitted for administrator review.';
+      number.value = result.employee_no;
+      ss.pageMessage = result.employee_no + ' submitted for administrator review.';
+    } catch (error) {
+      summary.remove();
+      status.textContent = 'Submit Request';
+      if (error.status === 409 && error.message.startsWith('Employee ID')) {
+        o = await api('options&registration=1');
+        assignEmployeeId();
+        throw Error(error.message + ' Review the new ID before submitting again.');
+      }
+      throw error;
+    }
     await render('01');
   });
 }

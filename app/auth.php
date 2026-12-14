@@ -26,7 +26,7 @@ function authenticate(): void {
     check($level==='full'||($method==='GET'&&$resource==='session')||($method==='POST'&&($resource==='logout'||in_array($resource,match($level){
         'setup'=>['codes','ack'],'temporary','reset'=>['password'],default=>[]
     },true))),'Restricted session',403);
-    if($level!=='reset') change('user_sessions',$session['id'],['last_activity'=>now(),'expires_at'=>gmdate('Y-m-d H:i:s',time()+1800)]);
+    if($level!=='reset' && $resource!=='notification_count') change('user_sessions',$session['id'],['last_activity'=>now(),'expires_at'=>gmdate('Y-m-d H:i:s',time()+1800)]);
     $ids=array_column(many('role_permissions',['role_id'=>$user['role_id']]),'permission_id');
     $permissions=array_column(many('permissions',['id'=>['IN'=>$ids]]),'code');
     $scope=filter_var($_GET['branch']??$user['branch_id'],FILTER_VALIDATE_INT);
@@ -50,13 +50,38 @@ function failure(): array {
     http_response_code(401);
     return ['error'=>'Invalid credentials or unavailable account'];
 }
+function employeePrefix(array $branch): string {
+    return 'EMP-'.mb_substr(strtoupper(trim($branch['code'])),0,40).'-';
+}
+
+// Try the same three digits across locations, skipping numbers already in use.
+function registrationBranches(array $branches): array {
+    global $db;
+    $sql="SELECT employee_no FROM employees WHERE employee_no LIKE 'EMP-%'
+          UNION SELECT employee_no FROM registrations WHERE state='pending' AND employee_no LIKE 'EMP-%'";
+    $used=array_fill_keys(array_map('strtoupper',$db->query($sql)->fetchAll(PDO::FETCH_COLUMN)),true);
+    $numbers=range(1,999);
+    shuffle($numbers);
+    foreach($branches as $i=>$branch){
+        $prefix=employeePrefix($branch);
+        foreach($numbers as $n){
+            $id=$prefix.sprintf('%03d',$n);
+            if(isset($used[$id])) continue;
+            $branches[$i]['employee_no']=$id;
+            $branches[$i]['employee_token']=secretDigest('registration:'.$branch['id'].':'.$id);
+            break;
+        }
+    }
+    return $branches;
+}
+
 function newAccount(bool $admin): array {
     $data=fields('username:username work_email:email role_id:id branch_id:id');
     $data['work_email']=strtolower($data['work_email']);
     $empNo=val('employee_no','short');
     $role=must('roles',$data['role_id']);
     check($admin||!$role['privileged'],'Role unavailable',403);
-    must('branches',['id'=>$data['branch_id'],'active'=>1]);
+    $branch=must('branches',['id'=>$data['branch_id'],'active'=>1]);
     if($admin){
         $emp=one('employees',['employee_no'=>$empNo,'branch_id'=>$data['branch_id'],'active'=>1]);
         check($emp,'Check the employee ID and branch. An administrator must register the employee first.');
@@ -65,17 +90,28 @@ function newAccount(bool $admin): array {
         add('credentials',['kind'=>'temporary','user_id'=>$id,'issued_by'=>uid(),'secret_hash'=>policyPassword($pass),'expires_at'=>gmdate('Y-m-d H:i:s',time()+86400)]);
         return accountMail($id,$pass);
     }
+    // Every user links to employees.id. Include archived employees and older pending requests.
+    check(!one('employees',['employee_no'=>$empNo]) &&
+        !one('registrations',['employee_no'=>$empNo,'state'=>'pending']),
+        'Employee ID already registered',409);
+    $token=secretDigest('registration:'.$branch['id'].':'.$empNo);
+    check(str_starts_with($empNo,employeePrefix($branch)) &&
+        hash_equals($token,(string)val('employee_token','text',true)),
+        'Employee ID does not match the selected branch.',409);
     $pass=val('password','password');
     check($pass===val('confirm','password'),'Passwords differ');
     check(!one('users',['username'=>$data['username']]) && !one('registrations',['username'=>$data['username'],'state'=>'pending']),'Username unavailable',409);
     check(!one('users',['work_email'=>$data['work_email']]),'That Gmail address is already registered',409);
     check(!one('registrations',['work_email'=>$data['work_email'],'state'=>'pending']),'A pending request already exists for that Gmail address',409);
+    $fullName=val('full_name');
+    $hash=policyPassword($pass);
+    // Reserve this ID in the pending request until approval.
     $id=add('registrations',[
-        'user_id'=>null,'submitted_name'=>val('full_name'),'employee_no'=>$empNo,
-        'username'=>$data['username'],'work_email'=>$data['work_email'],'password_hash'=>policyPassword($pass),
+        'user_id'=>null,'submitted_name'=>$fullName,'employee_no'=>$empNo,
+        'username'=>$data['username'],'work_email'=>$data['work_email'],'password_hash'=>$hash,
         'requested_branch_id'=>$data['branch_id'],'requested_role_id'=>$data['role_id'],'state'=>'pending'
     ]);
-    return ['id'=>$id,'state'=>'pending'];
+    return ['id'=>$id,'state'=>'pending','employee_no'=>$empNo];
 }
 function publicAuth(string $action): array {
     global $user,$scope;
@@ -89,6 +125,7 @@ function publicAuth(string $action): array {
     if($action==='register'){
         $r=newAccount(false);
         audit('REGISTRATION_SUBMITTED',$r['id']);
+        alert('admin','Account verification needed',val('full_name').' / '.$r['employee_no'],'registration-10',$r['id'],val('branch_id','id'));
         return $r;
     }
     if($action==='help'){
@@ -98,12 +135,14 @@ function publicAuth(string $action): array {
         $match=$employee?account(['employee_id'=>$employee['id'],'branch_id'=>$data['branch_id'],'role_id'=>$data['role_id']]):null;
         $id=add('reset_requests',$data+['user_id'=>$match['id']??null,'state'=>'pending','id_checked'=>0,'identity_verified'=>0]);
         audit('ASSISTED_RESET_REQUESTED',$id);
+        alert('admin','Password reset requested',$data['submitted_name'].' / '.$data['employee_no'],'reset-10',$id,$data['branch_id']);
         return ['submitted'=>true];
     }
     $name=val('identifier');
     $user=account(['OR'=>[['username'=>$name],['work_email'=>$name]]]);
     $scope=$user['branch_id']??null;
     if($user && $user['state']==='locked' && $user['locked_until'] && $user['locked_until']<=now()){
+        resolveAdminNotice('lock-10',uid());
         change('users',uid(),['state'=>'active','failed_attempts'=>0,'locked_until'=>null]);
         $user['state']='active';
         $user['failed_attempts']=0;
@@ -126,7 +165,10 @@ function publicAuth(string $action): array {
         if(!password_verify($pass,$temp['secret_hash']??$user['password_hash']??'')){
             $n=$user['failed_attempts']+1;
             change('users',uid(),['failed_attempts'=>$n]+($n>=5?['state'=>'locked','locked_until'=>gmdate('Y-m-d H:i:s',time()+900)]:[]));
-            if($n>=5) endAccess(uid());
+            if($n>=5){
+                endAccess(uid());
+                alert('admin','Account locked',$user['username'],'lock-10',uid(),$user['branch_id']);
+            }
             return failure();
         }
         if($temp) change('credentials',$temp['id'],['consumed_at'=>now()]);
@@ -148,6 +190,11 @@ function publicAuth(string $action): array {
     }
     return failure();
 }
+// A completed task no longer needs attention from the other administrators.
+function resolveAdminNotice(string $screen,int $key): void {
+    modify('notifications',['screen'=>$screen,'record_key'=>(string)$key,'read_at'=>null],['read_at'=>now()]);
+}
+
 function accountAction(string $action,int $id): array {
     global $user,$session,$cookieToken;
     audit(strtoupper($action),$id?:uid());
@@ -165,6 +212,7 @@ function accountAction(string $action,int $id): array {
         $pass=val('password','password');
         check($pass===val('confirm','password')&&!password_verify($pass,$hash??''),'Confirm a different password');
         change('users',uid(),['password_hash'=>policyPassword($pass),'failed_attempts'=>0]);
+        alert('admin','Password changed',$user['username'],'password-10',uid(),$user['branch_id']);
         modify('credentials',['user_id'=>uid(),'kind'=>['<>'=>'recovery'],'revoked_at'=>null],['revoked_at'=>now()]);
         endAccess(uid());
         $cookieToken='';
@@ -189,9 +237,32 @@ function accountAction(string $action,int $id): array {
     }
     permit('admin');
     if($action==='create_user') return newAccount(true);
+    if($action==='reopen_request'){
+        $reg=must('registrations',$id);
+        check($reg['state']==='rejected' && $reg['user_id']===null,'Request already processed',409);
+        $no=trim((string)$reg['employee_no']);
+        $branch=$reg['requested_branch_id'];
+        check($no!=='' && mb_strlen($no)<=48 && !empty($reg['password_hash']),'Please request a new registration.',409);
+        must('branches',['id'=>$branch,'active'=>1]);
+        check(!must('roles',$reg['requested_role_id'])['privileged'],'Role unavailable',403);
+        $keys=['OR'=>[['username'=>$reg['username']],['work_email'=>$reg['work_email']]]];
+        check(!one('users',$keys),'Username or email already registered',409);
+        $keys['OR'][]=['employee_no'=>$no];
+        check(!one('registrations',['state'=>'pending']+$keys),'A matching request is already pending',409);
+        // Older requests may predate Reference Data sync. Never overwrite an existing employee.
+        $emp=one('employees',['employee_no'=>$no]);
+        if($emp){
+            check($emp['active'] && $emp['branch_id']===$branch && $emp['full_name']===$reg['submitted_name']
+                && !one('users',['employee_id'=>$emp['id']]),'Employee ID already registered or details differ',409);
+        }
+        change('registrations',$id,['state'=>'pending','employee_no'=>$no,'decided_by'=>null,'decided_at'=>null,'reason'=>null]);
+        alert('admin','Registration reopened',$reg['submitted_name'].' / '.$no,'registration-10',$id,$branch);
+        return ['id'=>$id,'state'=>'pending'];
+    }
     if($action==='approve'||$action==='reject'){
         $reg=must('registrations',$id);
         check($reg['state']==='pending','Already reviewed',409);
+        resolveAdminNotice('registration-10',$id);
         $reason=val('reason','long',true);
         if($action==='reject'){
             change('registrations',$id,['state'=>'rejected','decided_by'=>uid(),'decided_at'=>now(),'reason'=>$reason]);
@@ -204,14 +275,28 @@ function accountAction(string $action,int $id): array {
             change('registrations',$id,['state'=>'active','decided_by'=>uid(),'decided_at'=>now(),'reason'=>$reason]);
             return accountMail($reg['user_id'],null);
         }
-        $emp=one('employees',['employee_no'=>$reg['employee_no']??'','branch_id'=>$reg['requested_branch_id'],'active'=>1]);
-        check($emp,'Check the employee ID and branch. An administrator must register the employee first.');
+        // Employee and account are committed together by the approval transaction.
+        $no=trim((string)$reg['employee_no']);
+        $branch=$reg['requested_branch_id'];
+        check($no!=='' && mb_strlen($no)<=48,'Invalid employee ID',409);
+        must('branches',['id'=>$branch,'active'=>1]);
+        check(!must('roles',$reg['requested_role_id'])['privileged'],'Role unavailable',403);
+        check(!one('registrations',['employee_no'=>$no,'state'=>'pending','id'=>['<>'=>$id]]),'Employee ID already registered',409);
+        $emp=one('employees',['employee_no'=>$no]);
+        if($emp){
+            // Older versions created the employee before approval.
+            check($emp['active'] && $emp['branch_id']===$branch && $emp['full_name']===$reg['submitted_name']
+                && !one('users',['employee_id'=>$emp['id']]),'Employee ID already registered or details differ',409);
+        }
         check(is_string($reg['password_hash']??null) && $reg['password_hash']!=='','Registration password missing',409);
         $email=strtolower((string)$reg['work_email']);
         check(!one('users',['username'=>$reg['username']]),'Username unavailable',409);
         check(!one('users',['work_email'=>$email]),'That Gmail address is already registered',409);
+        $employeeId=$emp['id'] ?? add('employees',[
+            'employee_no'=>$no,'full_name'=>$reg['submitted_name'],'branch_id'=>$branch,'active'=>1
+        ]);
         $userId=add('users',[
-            'employee_id'=>$emp['id'],'username'=>$reg['username'],'work_email'=>$email,
+            'employee_id'=>$employeeId,'username'=>$reg['username'],'work_email'=>$email,
             'role_id'=>$reg['requested_role_id'],'branch_id'=>$reg['requested_branch_id'],
             'password_hash'=>$reg['password_hash'],'state'=>'active'
         ]);
@@ -220,6 +305,15 @@ function accountAction(string $action,int $id): array {
     }
     $target=account(['id'=>$id]);
     check($target,'User unavailable',404);
+    if($action==='reactivate'){
+        // Only a deactivated account can return to active through this action.
+        $updated=modify('users',['id'=>$id,'state'=>'deactivated'],[
+            'state'=>'active','failed_attempts'=>0,'locked_until'=>null
+        ]);
+        check($updated===1,'Only deactivated accounts can be reactivated.',409);
+        endAccess($id);
+        return ['id'=>$id,'state'=>'active'];
+    }
     if($action==='resend_account'){
         check($target['state']==='active','Active user required',409);
         if($target['password_hash']!==null){
@@ -237,11 +331,13 @@ function accountAction(string $action,int $id): array {
     $data=[];
     if($action==='unlock'){
         check($target['state']==='locked','Account is not locked',409);
+        resolveAdminNotice('lock-10',$id);
         $data=['state'=>'active','failed_attempts'=>0,'locked_until'=>null];
     } elseif($action==='temporary'){
         check($target['state']==='active' && val('id_checked','bool') && val('identity_verified','bool'),'Verify identity first');
         $req=val('request_id','id');
         must('reset_requests',['id'=>$req,'user_id'=>$id,'state'=>'pending']);
+        resolveAdminNotice('reset-10',$req);
         change('reset_requests',$req,['state'=>'issued','reviewed_by'=>uid(),'reviewed_at'=>now(),'id_checked'=>1,'identity_verified'=>1]);
         $pass=bin2hex(random_bytes(15));
         modify('credentials',['user_id'=>$id,'revoked_at'=>null],['revoked_at'=>now()]);

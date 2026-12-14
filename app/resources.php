@@ -12,6 +12,7 @@ function saleInfo(array $unit): array {
         'equipment_model'=>$product['name'],'equipment_category'=>$product['category']];
 }
 function readResource(string $name,int $id): mixed {
+    if($name==='notification_count') return ['unread'=>countRows('notifications',['user_id'=>uid(),'read_at'=>null])];
     global $user,$permissions;
     $b=branch();
     if($name==='me') return array_intersect_key($user,array_flip(['id','username','full_name','role','branch_id','work_email']))+['permissions'=>$permissions,'scope_branch'=>$b];
@@ -327,6 +328,12 @@ function writeResource(string $name,int $id,string $method): array {
     ];
     if(!isset($catalog[$name])){
         check($method==='POST','Action requires POST',405);
+        if($name==='read_notice'){
+            check($method==='POST' && $id>0);
+            must('notifications',['id'=>$id,'user_id'=>uid()]);
+            modify('notifications',['id'=>$id,'user_id'=>uid(),'read_at'=>null],['read_at'=>now()]);
+            return ['updated'=>true];
+        }
         if($name==='read_all'){
             modify('notifications',['user_id'=>uid(),'read_at'=>null],['read_at'=>now()]);
             return ['updated'=>true];

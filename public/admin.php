@@ -6,16 +6,19 @@ require __DIR__.'/../app/page.php';
 <!doctype html>
 <html lang="en">
 <head>
+  <link rel="icon" type="image/png" href="assets/images/favicon.png?v=leaf1">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AgriSphere Integrated Enterprise System</title>
   <link rel="stylesheet" href="assets/theme.css">
   <link rel="stylesheet" href="assets/app.css">
   <link rel="stylesheet" href="assets/screens.css">
+  <link rel="stylesheet" href="assets/skeleton.css?v=light2">
 </head>
 <body
   class="bg-limestone text-on-limestone font-body antialiased selection:bg-sprout-tint selection:text-on-sprout-tint">
-  <div id="root" data-screen="10" style="visibility:hidden">
+  <?php require __DIR__.'/../app/skeleton.php'; ?>
+  <div id="root" aria-busy="true" data-screen="10" style="visibility:hidden">
 <div class="min-h-[1024px] flex flex-col bg-limestone text-on-limestone"
     data-stitch-vh="min-h-[1024px]===min-h-screen">
     <header class="sticky top-0 z-30 bg-limestone border-b border-light-outline-variant">
@@ -24,8 +27,8 @@ require __DIR__.'/../app/page.php';
           <span class="w-7 h-7 bg-moss-olive text-on-moss-olive rounded flex items-center justify-center"><span
               class="material-symbols-outlined text-[18px]">eco</span></span>
           <div class="flex items-baseline gap-gutter-sm">
-            <span class="font-headline text-headline-md tracking-tight text-deep-moss"
-              data-design-text-token="headline-md">  </span>
+            <span class="font-headline text-headline-md tracking-tight text-deep-moss system-name"
+              data-design-text-token="headline-md">AgriSphere Integrated Enterprise System</span>
 
           </div>
         </div>
@@ -296,10 +299,14 @@ async function startPage() {
       save('create_user', d),
     ),
   );
+  // Show requests alongside users without treating them as login accounts.
+  const requestsOnly = arr('registrations')
+    .filter(r => !r.user_id && ['pending','rejected'].includes(r.state))
+    .map(r => ({...r, request: true, full_name: r.submitted_name, role: r.requested_role, branch_id: r.requested_branch_id}));
   function draw() {
     table(
       0,
-      arr('users')
+      [...arr('users'), ...requestsOnly]
         .filter(
           (x) =>
             (!filter.value || filter.value === x.state) &&
@@ -309,11 +316,22 @@ async function startPage() {
               .includes(search.value.toLowerCase()),
         )
         .map((x) => [
-          x.full_name + ' · ' + x.employee_no,
+          line(el('strong', x.full_name + ' / ' + x.employee_no), el('span', [x.username, x.work_email].filter(Boolean).join(' / '))),
           x.role + ' · ' + name('branches', x.branch_id),
           badge(x.state),
-          line(
+          x.request ? (x.state === 'rejected'
+            ? btn('Reopen request', () => popup('Return request to pending review?',
+                el('p', x.full_name + ' / ' + x.employee_no),
+                el('p', 'Only approval adds the employee to Reference Data and enables sign-in.'),
+                act('Return to pending', 'reopen_request', x.id)))
+            : 'Awaiting admin review') : line(
             x.state === 'locked' && act('Unlock', 'unlock', x.id),
+            x.state === 'deactivated' && btn('Reactivate', () =>
+              popup('Reactivate ' + x.full_name + '?',
+                el('p', x.username + ' / ' + x.employee_no),
+                el('p', 'This account can sign in again with its existing role and branch.'),
+                act('Confirm reactivation', 'reactivate', x.id)),
+            ),
             x.can_resend && act('Resend email', 'resend_account', x.id),
             x.state === 'active' &&
             btn('Change role', () => edit('Role and branch', account, (d) => save('role', d, x.id), x)),
@@ -333,9 +351,28 @@ async function startPage() {
     'Pending account requests',
     ...registrations.map((x) => {
       const actions = el('div', '', 'request-actions');
+      const state = badge('pending');
       actions.append(
-        badge(x.employee_match ? 'directory_verified' : 'unverified'),
-        btn('Review & verify', () =>
+        state,
+        btn('Review & verify', () => {
+          const approve = btn('Verify & approve (3s)', async () => {
+            if (approve.disabled || performance.now() < readyAt) return;
+            const previous = state.textContent;
+            approve.disabled = true;
+            state.textContent = 'Approving...';
+            x.state = 'active';
+            approve.textContent = 'Saving approval...';
+            try {
+              await save('approve', {}, x.id);
+            } catch (error) {
+              x.state = 'pending';
+              state.textContent = previous;
+              approve.disabled = false;
+              approve.textContent = 'Verify & approve';
+              throw error;
+            }
+          });
+          approve.disabled = true;
           popup(
             'Verify account request',
             el('p', 'Full name: ' + x.submitted_name),
@@ -346,17 +383,29 @@ async function startPage() {
             el(
               'p',
               x.employee_match
-                ? 'Directory match: ' + x.employee_name
-                : 'Employee ID not found in active directory for this branch. Add them in Reference Data before approving.',
+                ? 'Reference Data: ' + x.employee_name
+                : 'Approval will add this employee to Reference Data.',
             ),
             line(
-              x.employee_match && act('Verify & create account', 'approve', x.id),
+              approve,
               btn('Reject', () =>
-                edit('Reject account request', { 'reason?': 'long' }, (d) => save('reject', d, x.id)),
+                {
+                  edit('Reject account request', { 'reason?': 'long' }, (d) => save('reject', d, x.id));
+                  $('form button', modal).textContent = 'Confirm rejection';
+                },
               ),
             ),
-          ),
-        ),
+          );
+          const readyAt = performance.now() + 3000;
+          function countdown() {
+            if (!modal.open || !modal.contains(approve)) return;
+            const remaining = Math.ceil((readyAt - performance.now()) / 1000);
+            approve.disabled = remaining > 0;
+            approve.textContent = remaining > 0 ? 'Verify & approve (' + remaining + 's)' : 'Verify & approve';
+            if (remaining > 0) setTimeout(countdown, 1000);
+          }
+          countdown();
+        }),
       );
       const row = line(
         el(
@@ -371,6 +420,7 @@ async function startPage() {
         actions,
       );
       row.classList.add('request-row');
+      row.dataset.registration = x.id;
       return row;
     }),
     registrations.length ? '' : 'No pending account requests.',
@@ -431,6 +481,31 @@ async function startPage() {
     requests.length ? '' : 'No pending requests.',
   );
   $('#tempPwdPanel').before(queue);
+  // Jump to the specific task without performing the verification.
+  if (ss.adminNotice) {
+    const [kind, id] = ss.adminNotice.split(':');
+    ss.removeItem('adminNotice');
+    let target;
+    if (kind === 'registration-10') {
+      target = all('[data-registration]', regQueue).find(row => row.dataset.registration === id);
+    } else if (kind === 'reset-10') {
+      const index = requests.findIndex(r => String(r.id) === id);
+      if (index >= 0) target = all('.line', queue)[index];
+    } else {
+      const user = arr('users').find(u => String(u.id) === id);
+      if (user) {
+        search.value = user.username;
+        draw();
+        target = $('#tabUsers tbody');
+      }
+    }
+    if (target) requestAnimationFrame(() => {
+      target.tabIndex = -1;
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'center'});
+    });
+    else notify('This request is no longer pending or the account is unavailable.');
+  }
   const base = { code: 'text', name: 'text' },
     contact = { ...base, 'email?': 'email', 'phone?': 'text' };
   const specs = {
@@ -467,7 +542,7 @@ async function startPage() {
         btn('Add', () => edit(title, spec, (d) => save(key, d))),
         ...active(key).map((x) =>
           line(
-            x.name || x.full_name,
+            key === 'employees' ? x.employee_no + ' - ' + x.full_name + ' (' + name('branches', x.branch_id) + ')' : x.name || x.full_name,
             btn('Edit', () => edit(title, spec, (d) => save(key, d, x.id, 'PATCH'), x)),
             btn('Archive', () =>
               popup(
